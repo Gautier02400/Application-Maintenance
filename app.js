@@ -221,9 +221,29 @@ const SEED = [
    {text:'Lancer la procédure de calibration depuis le menu prévu (à détailler selon votre machine).',warn:'',img:''},
    {text:'Contrôler les valeurs obtenues et les comparer aux valeurs habituelles / tolérances.',warn:'Valeur anormale : ne pas valider, prévenir le responsable maintenance.',img:''},
    {text:'Faire un test avec du verre connu et vérifier la qualité de tri (rejets / acceptés).',warn:'',img:''}
+  ],status:'brouillon',updated:0},
+ // Valeurs : description technique REDWAVE CXF / CX (chap. 03 « Exigences pour l'air comprimé ») et fiche technique RW1405 / RW1406
+ {id:'tpneu',title:'Vérification pneumatique – Redwave 1500 CXF',machine:'Redwave 1500 CXF (RW1405 / RW1406)',category:'Contrôle',level:'Moyen',duration:30,
+  tools:['Manomètre de contrôle 0–10 bar','Cartouche filtrante 40 µm de rechange','Produit de détection de fuites (eau savonneuse / spray)','Lampe, chiffon','EPI : lunettes, gants, protection auditive'],
+  safety:['Air comprimé jusqu\'à 8 bar : ne jamais diriger un jet vers une personne','Avant tout démontage : consigner (tuto LOTO), fermer la vanne quart de tour et purger jusqu\'à 0 bar','Test des vannes : capots fermés, personne dans la zone d\'éjection','Ne jamais souffler à l\'air comprimé sur les optiques'],
+  steps:[
+   {text:'Repérer l\'unité de maintenance d\'air comprimé (côté commande) : vanne quart de tour (robinet à boisseau sphérique), filtre avec cartouche 40 µm, régulateurs de pression avec leurs manomètres, puis les tuyaux qui partent vers les rampes de vannes.',warn:'Raccordement de la machine : filetage extérieur 1" ; réseau du client en Ø 2".',img:''},
+   {text:'Machine en marche, lire la pression d\'arrivée (avant l\'unité de maintenance) : elle doit être comprise entre 6 et 8 bar (600 à 800 kPa).',warn:'Moins de 6 bar : risque de mauvaises éjections. Vérifier le réseau et le réservoir d\'air (≈ 3 000 L conseillés près de la machine).',img:'',
+    q:'Quelle pression d\'arrivée la machine doit-elle recevoir ?',opts:['Entre 6 et 8 bar','Entre 2 et 3 bar','Entre 10 et 12 bar'],ok:0},
+   {text:'Lire les manomètres des régulateurs (pression de service au niveau des vannes) : 450 à 500 kPa (4,5 à 5 bar) d\'après le manuel Redwave. Comparer avec la valeur notée à la mise en service.',warn:'Ne pas modifier le réglage sans l\'accord du référent. Noter toute dérive.',img:''},
+   {text:'Sur l\'écran, vérifier qu\'aucune alarme de pression n\'est affichée : des capteurs de pression surveillent l\'alimentation des rampes de vannes.',warn:'',img:''},
+   {text:'Contrôler le filtre : cuve propre, sans eau ni huile, cartouche non colmatée. Purger la cuve.',warn:'L\'air doit être sec, sans huile ni poussière (classe 4 selon ISO 8573-1, point de rosée +3 °C). De l\'eau ou de l\'huile dans la cuve : prévenir le référent (sécheur / compresseur à contrôler).',img:''},
+   {text:'Si la cartouche est encrassée : consigner, fermer la vanne quart de tour, purger jusqu\'à 0 bar, démonter la cuve, remplacer la cartouche 40 µm, remonter puis rouvrir la vanne doucement.',warn:'Jamais de démontage sous pression : le manomètre doit indiquer 0 bar.',img:'',
+    q:'Avant de démonter un élément pneumatique, le manomètre doit indiquer :',opts:['0 bar','4,5 bar','La pression de service'],ok:0},
+   {text:'Rechercher les fuites, machine sous pression et à l\'arrêt : écouter les sifflements, passer le produit de détection sur les raccords, flexibles et collecteurs des rampes. Vérifier que les tuyaux ne sont ni pincés, ni coupés, et que les colliers sont serrés.',warn:'',img:''},
+   {text:'Vérifier le nettoyage à air de l\'unité caméra et miroir (balai d\'essuie-glace en caoutchouc) : il doit fonctionner et le caoutchouc ne doit pas être usé.',warn:'',img:''},
+   {text:'Lancer le test des vannes depuis le menu maintenance : chaque vanne doit claquer franchement, aucune buse bouchée (voir aussi le tuto « Contrôle des buses d\'éjection »).',warn:'Capots fermés, mains et outils hors de la zone d\'éjection pendant le test.',img:''},
+   {text:'Noter les valeurs relevées (pression d\'arrivée, pression des vannes, état du filtre, fuites trouvées) dans le cahier de maintenance / la GMAO.',warn:'',img:''}
   ],status:'brouillon',updated:0}
 
 ,TOBL];
+// Tutoriels ajoutés après la 1re version : ils sont ajoutés une seule fois aux appareils déjà utilisés (voir plus bas, après load()).
+const SEED_AJOUTS=['tpneu'];
 /*
  Version anglaise des exemples. Elle ne s'affiche que tant que le tutoriel n'a jamais été modifié (updated===0) :
  dès qu'on le modifie, le texte saisi par l'utilisateur est conservé tel quel.
@@ -280,6 +300,21 @@ const SEED_EN = {
    ['Start the calibration procedure from the relevant menu (to be detailed for your machine).',''],
    ['Check the values obtained and compare them with the usual values / tolerances.','Abnormal value: do not validate, inform the maintenance manager.'],
    ['Run a test with known glass and check the sorting quality (rejected / accepted).','']
+  ]},
+ tpneu:{title:'Pneumatic check – Redwave 1500 CXF',machine:'Redwave 1500 CXF (RW1405 / RW1406)',
+  tools:['Test pressure gauge 0–10 bar','Spare 40 µm filter cartridge','Leak detection product (soapy water / spray)','Torch, cloth','PPE: glasses, gloves, hearing protection'],
+  safety:['Compressed air up to 8 bar: never point a jet at a person','Before any disassembly: lock out (LOTO tutorial), close the quarter-turn valve and bleed down to 0 bar','Valve test: covers closed, nobody in the ejection area','Never blow compressed air on the optics'],
+  steps:[
+   ['Locate the compressed-air maintenance unit (control side): quarter-turn ball valve, filter with 40 µm cartridge, pressure regulators with their gauges, then the hoses going to the valve bars.','Machine connection: 1" male thread; customer network Ø 2".'],
+   ['Machine running, read the inlet pressure (before the maintenance unit): it must be between 6 and 8 bar (600 to 800 kPa).','Below 6 bar: risk of poor ejection. Check the network and the air tank (≈ 3,000 L recommended near the machine).','What inlet pressure must the machine receive?',['Between 6 and 8 bar','Between 2 and 3 bar','Between 10 and 12 bar']],
+   ['Read the regulator gauges (working pressure at the valves): 450 to 500 kPa (4.5 to 5 bar) according to the Redwave manual. Compare with the value noted at commissioning.','Do not change the setting without the referent\'s approval. Record any drift.'],
+   ['On the screen, check that no pressure alarm is shown: pressure sensors monitor the supply of the valve bars.',''],
+   ['Check the filter: clean bowl, no water or oil, cartridge not clogged. Drain the bowl.','Air must be dry, free of oil and dust (class 4 per ISO 8573-1, dew point +3 °C). Water or oil in the bowl: tell the referent (dryer / compressor to check).'],
+   ['If the cartridge is dirty: lock out, close the quarter-turn valve, bleed down to 0 bar, remove the bowl, replace the 40 µm cartridge, refit and slowly reopen the valve.','Never disassemble under pressure: the gauge must read 0 bar.','Before disassembling a pneumatic part, the gauge must read:',['0 bar','4.5 bar','The working pressure']],
+   ['Look for leaks, machine pressurised and stopped: listen for hissing, apply the leak detection product on fittings, hoses and valve-bar manifolds. Check hoses are not pinched or cut and clamps are tight.',''],
+   ['Check the air cleaning of the camera and mirror unit (rubber wiper blade): it must work and the rubber must not be worn.',''],
+   ['Run the valve test from the maintenance menu: each valve must click clearly, no blocked nozzle (see also the “Checking the ejection nozzles” tutorial).','Covers closed, hands and tools out of the ejection area during the test.'],
+   ['Record the readings (inlet pressure, valve pressure, filter condition, leaks found) in the maintenance log / CMMS.','']
   ]}
 };
 /*
@@ -289,7 +324,7 @@ function view(t){
   if(lang==='en' && t.updated===0 && SEED_EN[t.id]){
     const e=SEED_EN[t.id];
     return Object.assign({},t,{title:e.title,machine:e.machine,tools:e.tools,safety:e.safety,
-      steps:e.steps.map((s,i)=>Object.assign({},t.steps[i]||{},{text:s[0],warn:s[1],img:(t.steps[i]&&t.steps[i].img)||''}))});
+      steps:e.steps.map((s,i)=>Object.assign({},t.steps[i]||{},{text:s[0],warn:s[1],img:(t.steps[i]&&t.steps[i].img)||''},s[2]?{q:s[2],opts:s[3]}:{}))});
   }
   return t;
 }
@@ -308,6 +343,10 @@ function view(t){
  La ligne unshift(TOBL) garantit que le tuto "obligatoire" TOBL existe toujours, même si l'utilisateur a importé une liste sans lui.
 */
 let tutos = load(); if(!tutos.some(t=>t.id==='tobl')) tutos.unshift(JSON.parse(JSON.stringify(TOBL)));
+// nouveaux tutos d'exemple (SEED_AJOUTS) : ajoutés une seule fois sur les appareils déjà utilisés ; s'ils sont supprimés ensuite, ils ne reviennent pas
+(()=>{ const K='sibelco_seed_ajouts'; let vus=[]; try{ vus=JSON.parse(localStorage.getItem(K))||[]; }catch(e){}
+  let n=0; SEED_AJOUTS.forEach(id=>{ if(vus.includes(id)) return; vus.push(id); if(!tutos.some(t=>t.id===id)){ const s=SEED.find(t=>t.id===id); if(s){ tutos.push(JSON.parse(JSON.stringify(s))); n++; } } });
+  try{ localStorage.setItem(K,JSON.stringify(vus)); }catch(e){} if(n) try{ localStorage.setItem(KEY,JSON.stringify(tutos)); }catch(e){} })();
 
 /* askOk(message) : boîte de confirmation intégrée à l'appli (Promise -> true / false).
    Remplace confirm() du navigateur, qui peut être bloqué (« ne plus afficher de boîtes de dialogue », appli installée...) :
@@ -4328,7 +4367,7 @@ function loadModelViewer(){
   return _mv;
 }
 // MODIFIABLE : les modèles 3D (un fichier .glb par marque, chacun avec les 4 technologies VIS, NIR, UV, inductif + le flux de verre)
-// poi = points de la visite guidée : [y, z (hauteur), angle horizontal°, angle vertical°, distance m] en coordonnées Blender de la machine
+// poi = points de la visite guidée : [y, z (hauteur), angle horizontal°, angle vertical°, distance m, x facultatif] en coordonnées Blender de la machine
 // version des fichiers 3D : ajoutée à leur adresse (…glb?v=67) pour que les navigateurs prennent tout de suite la nouvelle version
 // (GitHub les garde 10 min en cache). Mise à jour automatiquement par maj-version.ps1, en même temps que sw.js.
 const APP_VER = 'v70';
@@ -4340,7 +4379,7 @@ const M3D_LIST=[
          nir:['Caméra NIR au même emplacement (sous le capot, par le miroir) ; lampe halogène dans l’unité d’éclairage sous la glissière.','NIR camera in the same place (under the hood, through the mirror); halogen lamp in the lighting unit below the slide.'],
          uv:['Caméra UV sous le capot, par le miroir ; lampe UV dans l’unité d’éclairage sous la glissière.','UV camera under the hood, through the mirror; UV lamp in the lighting unit below the slide.'],
          ind:['Capteur multimatériaux (inductif, en option) sous la fin de la glissière : les métaux partent en éjection 2.','Multi-material sensor (inductive, optional) under the end of the slide: metals go to eject 2.']},
-  poi:{alim:[1.2,2.15,40,55,3.0],goulotte:[0.24,1.68,60,65,1.9],vis:[-0.2,1.75,55,70,2.2],uv:[-0.2,1.72,55,72,2.1],nir:[-0.2,1.72,55,72,2.1],ind:[0.12,1.5,60,70,1.6],buses:[0.03,1.33,65,80,1.5],sorties:[0,0.6,60,85,3.0]}},
+  poi:{alim:[1.2,2.15,40,55,3.0],goulotte:[0.24,1.68,60,65,1.9],vis:[-0.2,1.75,55,70,2.2],uv:[-0.2,1.72,55,72,2.1],nir:[-0.2,1.72,55,72,2.1],ind:[0.12,1.5,60,70,1.6],buses:[0.03,1.33,65,80,1.5],air:[1.05,1.45,-125,70,2.4,-1],sorties:[0,0.6,60,85,3.0]}},
  {id:'binder', file:'modeles3d/binder-clarity.glb', col:'#1f6fc2', name:'Binder+Co Clarity',
   sub:['Trieur à goulotte : grand capot qui s’enlève, extrémités blanches et bleues, armoire de commande en bout','Chute sorter: large removable hood, white and blue ends, control cabinet at the end'],
   where:{vis:['Caméra VIS à l’avant ; rétro-éclairage LED à l’arrière : la lumière traverse le verre.','VIS camera at the front; LED backlight at the rear: light goes through the glass.'],
@@ -4391,6 +4430,10 @@ const M3D_TOUR=[
  {k:'goulotte',t:'Goulotte',x:()=>`Le verre glisse sur la goulotte, qui l’accélère et régularise sa vitesse. À la sortie, il forme un <b>rideau régulier</b> qui tombe devant les caméras : la machine peut ainsi calculer l’instant exact où il faudra souffler. Une goulotte encrassée ou usée modifie la trajectoire du verre.`},
  {k:'vis',tech:'vis'},{k:'uv',tech:'uv'},{k:'nir',tech:'nir'},{k:'ind',tech:'ind'},
  {k:'buses',t:'Rampe de buses et jets d’air',x:()=>`Derrière le rideau de verre, une <b>rampe de buses</b> couvre toute la largeur. Elle est alimentée en <b>air comprimé</b> par le collecteur, et chaque buse est commandée par une <b>électrovanne</b> (pilotée par la carte d’entrées/sorties). Quand l’ordinateur a repéré un indésirable, il calcule le moment où il passera devant la rampe et ouvre les buses en face <b>pendant quelques millisecondes</b> : le jet d’air dévie l’indésirable sans toucher le verre voisin.<br><br><b>Maintenance :</b> une buse bouchée ou une électrovanne en panne laisse passer des indésirables. D’où le <b>test des vannes</b> en mode maintenance (voir les fiches réflexes).`},
+ {k:'air',t:'Vérification pneumatique',x:m=>(m.id==='redwave'
+   ?`L’air comprimé arrive par l’<b>unité de maintenance</b> (vanne quart de tour, filtre 40 µm, régulateurs et manomètres), puis part par les tuyaux vers les <b>rampes de vannes</b>.<br><b>À vérifier :</b> pression d’arrivée <b>6 à 8 bar</b> ; pression aux vannes <b>4,5 à 5 bar</b> (450 à 500 kPa) ; filtre sans eau ni huile (purger la cuve) ; pas de fuite sur les raccords et flexibles ; aucune alarme de pression à l’écran ; test des vannes : chaque vanne doit claquer.<br>Avant tout démontage : vanne fermée, circuit purgé, <b>manomètre à 0 bar</b>.`
+   :`L’air comprimé passe par une <b>unité de maintenance</b> (vanne, filtre, régulateur, manomètre) avant d’alimenter les électrovannes des buses.<br><b>À vérifier :</b> pressions d’arrivée et de service selon le constructeur, filtre sans eau ni huile, absence de fuite, aucune alarme de pression, test des vannes.<br>Avant tout démontage : circuit purgé, <b>manomètre à 0 bar</b>.`)
+   +`<br><button class="small primary" style="margin-top:8px" onclick="openTuto('tpneu')">${L('Ouvrir le tuto « Vérification pneumatique »','Open the “Pneumatic check” tutorial')}</button>`},
  {k:'sorties',t:'Lame séparatrice et sorties',x:()=>`La <b>lame séparatrice</b> partage les deux flux : le verre non soufflé continue sa chute dans la sortie <b>« bon »</b>, les indésirables soufflés passent de l’autre côté de la lame vers la sortie <b>« rejet »</b>.`},
  {k:'qualite',t:'Pourquoi c’est important',x:()=>`<b>Qualité du tri :</b> une détection régulière et fiable.<br><b>Pureté du calcin :</b> même un petit indésirable peut gâcher une fournée de verre.<br><b>Valorisation :</b> un bon tri, c’est plus de verre réutilisé.<br><br><b>Entretien :</b> nettoyage des lampes et des vitres, test des vannes, balance des blancs : les bons réglages sont dans les fiches réflexes.`}
 ];
@@ -4485,7 +4528,7 @@ function m3dTour(i){
   const s=M3D_TOUR[i]; M3DS.tech=s.tech||'all'; document.querySelectorAll('.m3dtech').forEach(b=>b.classList.toggle('on',b.dataset.k===M3DS.tech));
   m3dApply(); m3dTourCard(); if(!mvLoop) mvFlow();
   const mv=$('mv'); if(!mv) return; const p=m.poi[s.k];
-  if(p){ mv.cameraTarget=`0m ${p[1]}m ${-p[0]}m`; mv.cameraOrbit=`${p[2]}deg ${p[3]}deg ${p[4]}m`; }
+  if(p){ mv.cameraTarget=`${p[5]||0}m ${p[1]}m ${-p[0]}m`; mv.cameraOrbit=`${p[2]}deg ${p[3]}deg ${p[4]}m`; }
   else { mv.cameraTarget='auto auto auto'; mv.cameraOrbit=s.k==='qualite'?'25deg 65deg auto':(m.orbit||'-35deg 62deg auto'); }
   const v=document.querySelector('.mvbox'); if(v&&v.getBoundingClientRect().top<0) v.scrollIntoView({block:'start',behavior:'smooth'});
 }
@@ -5390,7 +5433,7 @@ avUpdate();
 (function(){ const rs=renderSettings; renderSettings=function(){ rs();
   const h=`<div class="panel" id="apppanel"><h3 style="margin-top:0">${L('Application','Application')}</h3>
     <p class="meta">${isStandalone()?L('L’appli est installée sur cet appareil.','The app is installed on this device.'):L('L’appli est ouverte dans le navigateur.','The app is open in the browser.')} · ${L('Version','Version')} <b>${APP_VER}</b></p>
-    <div class="row">${isStandalone()?`<button class="danger" onclick="instDialog('uninstall')">${L('Désinstaller l’appli','Uninstall the app')}</button>`:`<button class="primary" onclick="$('bInstall').click()">${L('Installer l’appli','Install the app')}</button>`}</div></div>`;
+    <div class="row">${isStandalone()?`<button class="danger" onclick="instDialog('uninstall')">${L('Désinstaller l’appli','Uninstall the app')}</button>`:`<button class="primary" onclick="$('bInstall').click()">${L('Installer l’appli','Install the app')}</button>`}<button onclick="setTimeout(veilleLancer,150)">${L('Voir l’écran de veille','Preview the screensaver')}</button></div></div>`;
   const s=$('safepanel'); if(s) s.insertAdjacentHTML('beforebegin',h); else $('app').insertAdjacentHTML('beforeend',h); }; })();
 /* ===================== HISTORIQUE DES INTERVENTIONS =====================
  Chaque tuto terminé est noté (clé LOGKEY, sur l'appareil, 500 dernières lignes) : quel tuto, qui, quand, combien de temps.
@@ -5532,3 +5575,51 @@ safeBoot();
 if('serviceWorker' in navigator){
   window.addEventListener('load',()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); });
 }
+
+/* ============================================================================
+ ÉCRAN DE VEILLE : après 5 minutes sans toucher l'appli (souris, clavier, doigt),
+ le logo Sibelco rebondit sur les bords de l'écran (couleur du cadre qui change à chaque rebond).
+ N'importe quel geste le fait disparaître (ce geste ne déclenche rien d'autre dans l'appli).
+ Pas de veille pendant la lecture d'une vidéo.
+ MODIFIABLE : VEILLE_MIN (minutes), VEILLE_VIT (vitesse en pixels par seconde).
+============================================================================ */
+const VEILLE_MIN = 5, VEILLE_VIT = 140;
+let veilleT = 0, veilleRaf = 0, veilleRecent = false;
+function veilleOn(){ return !!document.getElementById('veille'); }
+function veilleArmer(){ clearTimeout(veilleT); veilleT = setTimeout(veilleLancer, VEILLE_MIN * 60000); }
+function veilleLancer(){
+  if (veilleOn() || document.hidden) return veilleArmer();
+  if ([...document.querySelectorAll('video')].some(v => !v.paused && !v.ended)) return veilleArmer();
+  const d = document.createElement('div'); d.id = 'veille'; d.className = 'veille'; d.setAttribute('aria-hidden', 'true');
+  d.innerHTML = `<div class="veille-logo"><img src="icon-512.png" alt=""></div><div class="veille-txt">${L('Touchez l’écran pour reprendre', 'Touch the screen to resume')}</div>`;
+  document.body.appendChild(d);
+  const b = d.querySelector('.veille-logo'), cols = ['#0b5ea8', '#d7261e', '#0fb5a0', '#f2b705', '#9b5cff', '#ff6a3d'];
+  let x = Math.random() * Math.max(1, innerWidth - 180), y = Math.random() * Math.max(1, innerHeight - 180), vx = VEILLE_VIT, vy = VEILLE_VIT * 0.8, ci = 0, last = performance.now();
+  const pas = n => {
+    if (!veilleOn()) return;
+    const dt = Math.min(0.1, (n - last) / 1000); last = n;
+    const w = b.offsetWidth, h = b.offsetHeight, W = innerWidth, H = innerHeight;
+    x += vx * dt; y += vy * dt; let rebond = false;
+    if (x <= 0) { x = 0; vx = Math.abs(vx); rebond = true; } else if (x + w >= W) { x = W - w; vx = -Math.abs(vx); rebond = true; }
+    if (y <= 0) { y = 0; vy = Math.abs(vy); rebond = true; } else if (y + h >= H) { y = H - h; vy = -Math.abs(vy); rebond = true; }
+    if (rebond) { ci = (ci + 1) % cols.length; b.style.setProperty('--vc', cols[ci]); }
+    b.style.transform = `translate(${x}px,${y}px)`;
+    veilleRaf = requestAnimationFrame(pas);
+  };
+  b.style.setProperty('--vc', cols[0]); veilleRaf = requestAnimationFrame(pas);
+}
+function veilleReveil(e){
+  if (veilleOn()) {
+    veilleRecent = true; setTimeout(() => veilleRecent = false, 400);
+    cancelAnimationFrame(veilleRaf); document.getElementById('veille').remove();
+    if (e && e.type !== 'mousemove' && e.cancelable) { e.preventDefault(); e.stopPropagation(); }   // le geste de réveil ne clique sur rien
+  }
+  veilleArmer();
+}
+['pointerdown', 'mousemove', 'keydown', 'wheel', 'touchstart', 'scroll'].forEach(ev => window.addEventListener(ev, veilleReveil, { capture: true, passive: false }));
+['click', 'pointerup'].forEach(ev => window.addEventListener(ev, e => { if (veilleRecent && e.cancelable) { e.preventDefault(); e.stopPropagation(); } }, true));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) veilleArmer(); });
+veilleArmer();
+// APERÇU RAPIDE : ouvrir l'appli avec « ?veille » à la fin de l'adresse (ex. http://localhost:8765/?veille)
+// -> l'écran de veille se lance au bout de 3 secondes, sans attendre 5 minutes (même sans être connecté).
+//if (/[?&]veille\b/.test(location.search)) setTimeout(veilleLancer, 3000);
