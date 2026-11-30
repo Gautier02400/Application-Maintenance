@@ -4313,7 +4313,7 @@ function m3Card(){
  POUR AJOUTER UN MODÈLE : déposez le .glb dans modeles3d/, ajoutez une ligne dans M3D_LIST, et dans sw.js (liste OPTIONAL).
  TECHNOLOGIES : dans Blender, les matériaux TECH_VIS_… / TECH_NIR_… / TECH_UV_… / TECH_IND_… (Faisceau, Lum, Ligne) sont allumés ou
  éteints par m3dApply() selon la technologie choisie.
- Fichier Blender source : dossier Blender/ à côté de l'appli (TRIEURS_3D_v3_visite.blend).
+ Fichier Blender source : dossier Blender/ à côté de l'appli (TRIEURS_3D_v5_redwave_cxf.blend ; le Redwave y est refait aux cotes du plan constructeur).
 ============================================================================ */
 const MV_LIB='https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js';
 let _mv=null;
@@ -4333,13 +4333,14 @@ function loadModelViewer(){
 // (GitHub les garde 10 min en cache). Mise à jour automatiquement par maj-version.ps1, en même temps que sw.js.
 const APP_VER = 'v70';
 const M3D_LIST=[
- {id:'redwave', file:'modeles3d/redwave.glb', col:'#d7261e', name:'Redwave CX',
-  sub:['Trieur à goulotte : capots basculants, alimentation vibrante, chute libre devant les caméras','Chute sorter: tilting covers, vibrating feeder, free fall in front of the cameras'],
-  where:{vis:['Caméra VIS à l’avant en haut ; éclairage LED et fond de référence blanc derrière le rideau de verre.','VIS camera at the front top; LED lighting and white reference background behind the glass curtain.'],
-         nir:['Caméra NIR et lampe halogène à l’avant, en bas.','NIR camera and halogen lamp at the front bottom.'],
-         uv:['Caméra UV et lampe UV à l’avant, tout en haut.','UV camera and UV lamp at the very front top.'],
-         ind:['Barre de capteurs inductifs sous la fin de la goulotte.','Inductive sensor bar under the end of the chute.']},
-  poi:{alim:[1.3,2.62,25,48,2.4],goulotte:[0.4,2.35,35,58,2.0],vis:[-0.2,2.25,40,72,1.7],uv:[-0.15,2.4,40,62,1.8],nir:[-0.3,2.0,40,85,1.8],ind:[0.15,2.2,45,62,1.4],buses:[0.15,1.92,50,80,1.4],sorties:[0,1.4,30,80,2.6]}},
+ // Redwave 1500 CXF 3W II (RW1405 / RW1406, Reims) : modèle refait d'après le plan coté 01-0000186_04 et la description technique CXF/CX
+ {id:'redwave', file:'modeles3d/redwave.glb', col:'#d7261e', name:'Redwave 1500 CXF', orbit:'35deg 62deg auto',
+  sub:['Trieur à goulotte 3 voies, 2 cheminées de 750 mm : goulotte vibrante, glissière, caméra et miroir sous le capot arrondi, sorties éjection 1 / passage / éjection 2','3-way chute sorter, 2 chimneys of 750 mm: vibrating feeder, slide, camera and mirror under the rounded hood, outlets eject 1 / pass / eject 2'],
+  where:{vis:['Caméra multispectrale (une par cheminée) sous le capot arrondi : elle voit la ligne de détection par un miroir nettoyé à l’air comprimé. Éclairage LED juste sous la fin de la glissière.','Multispectral camera (one per chimney) under the rounded hood: it sees the detection line through a mirror cleaned with compressed air. LED lighting just below the end of the slide.'],
+         nir:['Caméra NIR au même emplacement (sous le capot, par le miroir) ; lampe halogène dans l’unité d’éclairage sous la glissière.','NIR camera in the same place (under the hood, through the mirror); halogen lamp in the lighting unit below the slide.'],
+         uv:['Caméra UV sous le capot, par le miroir ; lampe UV dans l’unité d’éclairage sous la glissière.','UV camera under the hood, through the mirror; UV lamp in the lighting unit below the slide.'],
+         ind:['Capteur multimatériaux (inductif, en option) sous la fin de la glissière : les métaux partent en éjection 2.','Multi-material sensor (inductive, optional) under the end of the slide: metals go to eject 2.']},
+  poi:{alim:[1.2,2.15,40,55,3.0],goulotte:[0.24,1.68,60,65,1.9],vis:[-0.2,1.75,55,70,2.2],uv:[-0.2,1.72,55,72,2.1],nir:[-0.2,1.72,55,72,2.1],ind:[0.12,1.5,60,70,1.6],buses:[0.03,1.33,65,80,1.5],sorties:[0,0.6,60,85,3.0]}},
  {id:'binder', file:'modeles3d/binder-clarity.glb', col:'#1f6fc2', name:'Binder+Co Clarity',
   sub:['Trieur à goulotte : grand capot qui s’enlève, extrémités blanches et bleues, armoire de commande en bout','Chute sorter: large removable hood, white and blue ends, control cabinet at the end'],
   where:{vis:['Caméra VIS à l’avant ; rétro-éclairage LED à l’arrière : la lumière traverse le verre.','VIS camera at the front; LED backlight at the rear: light goes through the glass.'],
@@ -4426,7 +4427,7 @@ function render3DModel(id,tech){
   if(location.protocol==='file:'){ $('mvbox').innerHTML=`<div class="box danger">${L('La 3D s’affiche quand l’appli est ouverte en ligne (adresse GitHub), pas en double-cliquant sur index.html.','3D shows when the app is opened online (GitHub address), not by double-clicking index.html.')}</div>`; return; }
   loadModelViewer().then(()=>{
     const box=$('mvbox'); if(!box) return;
-    box.innerHTML=`<model-viewer id="mv" src="${esc(m.file)}?${APP_VER}" alt="${esc(m.name)}" camera-controls touch-action="pan-y" shadow-intensity="1" exposure="1.05" environment-image="neutral" camera-orbit="-35deg 62deg auto" interpolation-decay="120" ar ar-modes="webxr scene-viewer quick-look" interaction-prompt="none"></model-viewer>`;
+    box.innerHTML=`<model-viewer id="mv" src="${esc(m.file)}?${APP_VER}" alt="${esc(m.name)}" camera-controls touch-action="pan-y" shadow-intensity="1" exposure="1.05" environment-image="neutral" camera-orbit="${m.orbit||'-35deg 62deg auto'}" interpolation-decay="120" ar ar-modes="webxr scene-viewer quick-look" interaction-prompt="none"></model-viewer>`;
     const mv=$('mv');
     mv.addEventListener('load',()=>{ if(mv.availableAnimations.length) mv.animationName=mv.availableAnimations[0]; mv.play();
       let n=0; const ready=()=>{ if(mv.duration>0||n++>60){ mv.pause(); mv.dataset.ready='1'; setTimeout(()=>{ m3dApply(); mvFlow(); if(M3DS.tour>=0) m3dTour(M3DS.tour); },80); } else setTimeout(ready,50); }; ready(); });
@@ -4485,7 +4486,7 @@ function m3dTour(i){
   m3dApply(); m3dTourCard(); if(!mvLoop) mvFlow();
   const mv=$('mv'); if(!mv) return; const p=m.poi[s.k];
   if(p){ mv.cameraTarget=`0m ${p[1]}m ${-p[0]}m`; mv.cameraOrbit=`${p[2]}deg ${p[3]}deg ${p[4]}m`; }
-  else { mv.cameraTarget='auto auto auto'; mv.cameraOrbit=s.k==='qualite'?'25deg 65deg auto':'-35deg 62deg auto'; }
+  else { mv.cameraTarget='auto auto auto'; mv.cameraOrbit=s.k==='qualite'?'25deg 65deg auto':(m.orbit||'-35deg 62deg auto'); }
   const v=document.querySelector('.mvbox'); if(v&&v.getBoundingClientRect().top<0) v.scrollIntoView({block:'start',behavior:'smooth'});
 }
 function m3dTourCard(){
@@ -4525,7 +4526,7 @@ function mvPlay(to){
   const step=n=>{ const k=Math.min(1,(n-t0)/d), e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2, v=from+(to-from)*e; sl.value=Math.round(v*100); mvSet(v); if(k<1) mvAnim=requestAnimationFrame(step); };
   mvAnim=requestAnimationFrame(step);
 }
-function mvReset(){ const mv=$('mv'); if(!mv) return; mv.cameraOrbit='-35deg 62deg auto'; mv.cameraTarget='auto auto auto'; mv.fieldOfView='auto'; mvFlow(); }
+function mvReset(){ const mv=$('mv'); if(!mv) return; const m=M3D_LIST.find(x=>x.id===M3DS.brand)||M3D_LIST[0]; mv.cameraOrbit=m.orbit||'-35deg 62deg auto'; mv.cameraTarget='auto auto auto'; mv.fieldOfView='auto'; mvFlow(); }
 // quitter la page 3D arrête la boucle
 new MutationObserver(()=>{ if(mvLoop&&!$('mv')) mvStop(); }).observe($('app'),{childList:true});
 
