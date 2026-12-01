@@ -119,6 +119,8 @@ window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); w
 </script>
 <!-- 1. APPARENCE : toutes les règles de style sont dans style.css -->
 <link rel="stylesheet" href="style.css">
+<!-- 1 bis. NOUVEAU DESIGN (typographie, accueil animé, cartes) : posé par-dessus style.css. Retirez cette ligne pour revenir à l'ancien aspect. -->
+<link rel="stylesheet" href="design.css">
 </head>
 <body>
 <img class="printlogo" src="icon-512.png" alt="Sibelco">
@@ -194,5 +196,7 @@ window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); w
    - Démarrage : boot()
 -->
 <script src="app.js"></script>
+<!-- ANIMATIONS (apparitions, bandeau d'accueil animé...) : facultatif, retirez cette ligne pour les désactiver -->
+<script src="anim.js"></script>
 </body>
 </html>

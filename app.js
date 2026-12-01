@@ -4370,7 +4370,7 @@ function loadModelViewer(){
 // poi = points de la visite guidée : [y, z (hauteur), angle horizontal°, angle vertical°, distance m, x facultatif] en coordonnées Blender de la machine
 // version des fichiers 3D : ajoutée à leur adresse (…glb?v=67) pour que les navigateurs prennent tout de suite la nouvelle version
 // (GitHub les garde 10 min en cache). Mise à jour automatiquement par maj-version.ps1, en même temps que sw.js.
-const APP_VER = 'v70';
+const APP_VER = 'v86';
 const M3D_LIST=[
  // Redwave 1500 CXF 3W II (RW1405 / RW1406, Reims) : modèle refait d'après le plan coté 01-0000186_04 et la description technique CXF/CX
  {id:'redwave', file:'modeles3d/redwave.glb', col:'#d7261e', name:'Redwave 1500 CXF', orbit:'35deg 62deg auto',
@@ -4380,13 +4380,14 @@ const M3D_LIST=[
          uv:['Caméra UV sous le capot, par le miroir ; lampe UV dans l’unité d’éclairage sous la glissière.','UV camera under the hood, through the mirror; UV lamp in the lighting unit below the slide.'],
          ind:['Capteur multimatériaux (inductif, en option) sous la fin de la glissière : les métaux partent en éjection 2.','Multi-material sensor (inductive, optional) under the end of the slide: metals go to eject 2.']},
   poi:{alim:[1.2,2.15,40,55,3.0],goulotte:[0.24,1.68,60,65,1.9],vis:[-0.2,1.75,55,70,2.2],uv:[-0.2,1.72,55,72,2.1],nir:[-0.2,1.72,55,72,2.1],ind:[0.12,1.5,60,70,1.6],buses:[0.03,1.33,65,80,1.5],air:[1.05,1.45,-125,70,2.4,-1],sorties:[0,0.6,60,85,3.0]}},
- {id:'binder', file:'modeles3d/binder-clarity.glb', col:'#1f6fc2', name:'Binder+Co Clarity',
-  sub:['Trieur à goulotte : grand capot qui s’enlève, extrémités blanches et bleues, armoire de commande en bout','Chute sorter: large removable hood, white and blue ends, control cabinet at the end'],
-  where:{vis:['Caméra VIS à l’avant ; rétro-éclairage LED à l’arrière : la lumière traverse le verre.','VIS camera at the front; LED backlight at the rear: light goes through the glass.'],
-         nir:['Caméra NIR et lampe halogène au-dessus de la sortie de goulotte.','NIR camera and halogen lamp above the chute outlet.'],
-         uv:['Caméra UV et lampe UV à l’avant, en bas.','UV camera and UV lamp at the front bottom.'],
-         ind:['Capteurs inductifs sous la fin de la goulotte.','Inductive sensors under the end of the chute.']},
-  poi:{alim:[0.62,2.3,20,48,2.2],goulotte:[0.2,1.65,30,55,1.8],vis:[-0.25,1.45,30,70,1.6],uv:[-0.3,1.15,30,85,1.6],nir:[-0.15,1.6,30,55,1.6],ind:[0.1,1.5,30,50,1.3],buses:[0.1,1.08,30,80,1.4],sorties:[0,0.6,30,80,2.4]}},
+ // Binder+Co CLARITY CLN14 3w/T/VIS-CPL_LEAD (BIN80, K1487, Reims) : modèle refait d'après le dessin XMKP1648, l'implantation XMPK1663 et la nomenclature
+ {id:'binder', file:'modeles3d/binder-clarity.glb', col:'#1f6fc2', name:'Binder+Co Clarity CLN14', orbit:'35deg 62deg auto',
+  sub:['Trieur à goulotte 3 voies (2 voies de 700 mm) : goulotte vibrante, goulotte en verre / quartz à 60°, éclairage SOUS la goulotte, capot arrière qui s’enlève, sorties passage / éjection 2 / éjection 1','3-way chute sorter (2 tracks of 700 mm): vibrating feeder, 60° glass / quartz chute, lighting UNDER the chute, removable rear hood, outlets pass / eject 2 / eject 1'],
+  where:{vis:['Caméras dans le boîtier caméra (100) au-dessus de la goulotte en verre / quartz (500). La lampe LED VIS (510) est SOUS la goulotte : la lumière traverse la goulotte et le verre (transmission).','Cameras in the camera housing (100) above the glass / quartz chute (500). The VIS LED lamp (510) is UNDER the chute: light goes through the chute and the glass (transmission).'],
+         nir:['Pas de NIR sur la CLN14 de Reims (VIS + UV-F) : le schéma montre où il se placerait, dans le boîtier caméra au-dessus de la goulotte.','No NIR on the Reims CLN14 (VIS + UV-F): the model shows where it would sit, in the camera housing above the chute.'],
+         uv:['Lampe UV-F (fluorescence) dans la lampe de tri 510, sous la goulotte : détection du verre au plomb (option « CPL_LEAD ») par les caméras du boîtier 100.','UV-F (fluorescence) lamp in sorting lamp 510, under the chute: lead glass detection (“CPL_LEAD” option) by the cameras of housing 100.'],
+         ind:['Capteurs inductifs (option) sous la fin de la goulotte : les métaux sont soufflés en éjection 2.','Inductive sensors (option) under the end of the chute: metals are blown to eject 2.']},
+  poi:{alim:[1.45,2.2,40,55,3.0],goulotte:[0.49,1.82,60,62,1.9],vis:[0.35,1.68,75,88,1.8],uv:[0.35,1.68,75,88,1.8],nir:[0.35,1.68,75,88,1.8],ind:[0.36,1.58,60,70,1.6],buses:[0.42,1.48,65,78,1.5],air:[1.18,1.45,110,70,2.2,1.0],sorties:[0,0.6,60,85,3.0]}},
  {id:'mogensen', file:'modeles3d/mogensen.glb', col:'#4b4e52', name:'Mogensen',
   sub:['Trieur compact : alimentation vibrante bleue au-dessus, capot nervuré et face avant qui s’enlèvent, 2 voyants verts','Compact sorter: blue vibrating feeder on top, ribbed cover and front panel that come off, 2 green lights'],
   where:{vis:['Caméra VIS à l’avant ; rétro-éclairage LED à l’arrière du rideau de verre.','VIS camera at the front; LED backlight behind the glass curtain.'],

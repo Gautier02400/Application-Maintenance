@@ -10,10 +10,10 @@
 // Nom du cache. IMPORTANT : à chaque fois que vous modifiez index.html, app.js, style.css (ou un autre fichier de la liste),
 // changez ce numéro pour que les appareils affichent « Nouvelle version disponible ».
 // Le plus simple : lancez le script  maj-version.ps1  (clic droit > Exécuter avec PowerShell) qui augmente le numéro tout seul.
-const CACHE = 'tutos-maintenance-v70';
+const CACHE = 'tutos-maintenance-v86';
 
 // Fichiers de l'appli à mettre en cache dès l'installation (ils doivent tous exister dans le dossier).
-const FILES = ['./', './index.html', './style.css', './app.js', './manifest.webmanifest',
+const FILES = ['./', './index.html', './style.css', './design.css', './app.js', './anim.js', './manifest.webmanifest',
   './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 // Fichiers OPTIONNELS : mis en cache si présents. Si l'un d'eux manque (flowsheet retiré, pas de bibliothèque locale...),
@@ -25,6 +25,8 @@ const OPTIONAL = [
   './donnees.json',
   // Photo de fond du site (Paramètres > Fond d'écran)
   './fond-verre.jpg',
+  // Images 3D du process (rendus Blender)
+  './img/process/process-01.jpg', './img/process/process-02.jpg', './img/process/process-03.jpg', './img/process/process-04.jpg', './img/process/process-05.jpg', './img/process/process-06.jpg', './img/process/process-07.jpg', './img/process/process-08.jpg', './img/process/process-09.jpg', './img/process/process-10.jpg',
   // Copies locales des bibliothèques (dossier lib/, facultatif : sinon on passe par le CDN ci-dessous)
   './lib/pdf.min.js', './lib/pdf.worker.min.js', './lib/jszip.min.js', './lib/qrcode.min.js',
   // Visionneuse 3D et modèles Blender (.glb)
