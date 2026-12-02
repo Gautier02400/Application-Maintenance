@@ -11,6 +11,7 @@
    Rien n'est modifié dans app.js : on réorganise seulement l'accueil après qu'il a été dessiné.
    Pour tout désactiver : retirez <script src="anim.js"> et <link ... design.css> de index.html.
    ============================================================================ */
+function siteNm() { try { return window.mxSite ? window.mxSite().name : 'Reims'; } catch (e) { return 'Reims'; } }
 (function () {
   'use strict';
   var RM = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -26,16 +27,17 @@
     if (!hd || app.querySelector('.sl')) return;
     var kids = Array.prototype.slice.call(app.children);
     var tiles = app.querySelector(':scope > .tiles'), foot = app.querySelector(':scope > .disclaimer');
-    var title = tr('Tri optique|du verre', 'Optical|glass sorting');
-    var sub = tr('Comprendre, régler et entretenir les trieurs qui rendent le calcin propre au four.', 'Understand, adjust and maintain the sorters that make cullet fit for the furnace.');
+    var HC = (window.mxHome && window.mxHome()) || {};
+    var title = (HC.t1 || HC.t2) ? (HC.t1 || '') + '|' + (HC.t2 || '') : tr('Tri optique|du verre', 'Optical|glass sorting');
+    var sub = HC.sub || tr('Comprendre, régler et entretenir les trieurs optiques du site de ', 'Understand, adjust and maintain the optical sorters at the ') + siteNm() + tr('.', ' site.');
     var root = document.createElement('div'); root.className = 'sl';
     root.innerHTML =
       '<section class="sl-hero"><div class="sl-in">' +
-        '<div class="sl-txt"><p class="sl-k">' + tr('Tutos maintenance', 'Maintenance tutorials') + ' · Sibelco Reims</p>' +
+        '<div class="sl-txt"><p class="sl-k">' + tr('Tutos maintenance', 'Maintenance tutorials') + ' · Sibelco ' + esc(siteNm()) + '</p>' +
         '<h1 class="sl-t">' + title.split('|').map(function (w) { return '<span><span>' + esc(w) + '</span></span>'; }).join('') + '</h1>' +
         '<p class="sl-p">' + esc(sub) + '</p>' +
         '<div class="sl-cta"><button class="primary" type="button" onclick="go(\'tutos\')">' + tr('Ouvrir les tutos', 'Open tutorials') + '</button>' +
-        '<button type="button" class="sl-down">' + tr('Découvrir', 'Discover') + ' ↓</button></div></div>' +
+        '<button type="button" class="sl-down">' + tr('Découvrir', 'Discover') + ' ' + ((window.MXI && MXI.down) || '') + '</button>' + (window.mxAdmin && mxAdmin() ? '<button type="button" class="sl-admed" onclick="mxEditHome()">' + ((window.MXI && MXI.edit) || '') + tr('Modifier l’accueil', 'Edit home') + '</button>' : '') + '</div></div>' +
         '<div class="sl-globe"><div class="logo3d big"></div><div class="wordmark">SIBELCO</div></div>' +
         '<div class="sl-cue" aria-hidden="true"><i></i></div>' +
       '</div></section>' +
@@ -89,7 +91,7 @@
       }).join('') + '</div></div></section>';
   }
 
-  /* ---------- PROCESS : le parcours complet du verre sur le site de Reims (d'après le flowsheet « FLOWSHEET MAJ 28102026 ») ---------- */
+  /* ---------- PROCESS : le parcours complet du verre, le même pour tous les sites (seul le nom du site change) ---------- */
   function procSteps() {
     var C = ['#64748b', '#d23a2a', '#ff7a1a', '#2d8fe0', '#ef6c3a', '#0a5aa8', '#64748b', '#8b5cf6', '#f2b705', '#16a394'];
     var S = [
@@ -106,17 +108,17 @@
           'In a cabin, operators pick out by hand the bulky waste machines would struggle with: newspapers, cardboard, magazines, plastic bottles and bags. Each drops them down a chute into a skip.'),
         [tr('Cabine de tri', 'Sorting cabin'), tr('Journaux, cartons', 'Paper, cardboard'), tr('Plastiques', 'Plastics')]],
       [tr('Broyage', 'Crushing'), tr('Granulométrie', 'Size'),
-        tr('C’est ici que les déchets de bennes à verre deviennent du calcin : le broyeur sépare les bouchons des goulots de bouteilles, puis casse le verre à la granulométrie voulue. Le réglage de vitesse joue sur la finesse : trop vite = trop de fines, trop lent = morceaux trop gros pour les trieurs.',
-          'This is where bottle-bank waste turns into cullet: the crusher separates stoppers from bottle necks, then breaks the glass down to the required size. Speed setting controls fineness: too fast = too many fines, too slow = pieces too big for the sorters.'),
-        [tr('Bouchons / goulots', 'Stoppers / necks'), tr('Rouleaux', 'Rolls'), tr('Moteur + variateur', 'Motor + VFD')]],
-      [tr('Séchage', 'Drying'), tr('Sécheur 2021', 'Dryer 2021'),
-        tr('À Reims, un tambour rotatif chauffé par un brûleur sèche le verre (installé en novembre 2021). Un verre sec coule mieux sur les goulottes et les caméras le voient bien mieux.',
-          'At Reims, a rotary drum heated by a burner dries the glass (installed in November 2021). Dry glass flows better on the chutes and the cameras see it far better.'),
+        tr('Le broyeur casse les bouteilles et le verre en petits morceaux. Il ne trie rien : en brisant tout, il libère les indésirables collés au verre (bouchons, capsules, étiquettes, céramique…) pour que les cribles, les séparateurs et les trieurs optiques puissent ensuite les retirer. Le réglage de vitesse joue sur la finesse : trop vite = trop de fines, trop lent = morceaux trop gros pour les trieurs.',
+          'The crusher breaks bottles and glass into small pieces. It does not sort anything: by breaking everything up, it frees the unwanted items stuck to the glass (stoppers, caps, labels, ceramics…) so that the screens, separators and optical sorters can remove them afterwards. Speed setting controls fineness: too fast = too many fines, too slow = pieces too big for the sorters.'),
+        [tr('Libère les indésirables', 'Frees the rejects'), tr('Rouleaux', 'Rolls'), tr('Moteur + variateur', 'Motor + VFD')]],
+      [tr('Séchage', 'Drying'), tr('Sécheur', 'Dryer'),
+        tr('Un tambour rotatif chauffé par un brûleur sèche le verre. Un verre sec coule mieux sur les goulottes et les caméras le voient bien mieux.',
+          'A rotary drum heated by a burner dries the glass. Dry glass flows better on the chutes and the cameras see it far better.'),
         [tr('Tambour rotatif', 'Rotary drum'), tr('Brûleur', 'Burner'), tr('Cheminée', 'Stack')]],
-      [tr('Criblage par taille', 'Screening by size'), 'CR52',
-        tr('Le crible principal CR52 sépare le verre en 4 granulométries, chacune stockée dans sa trémie. Un trieur optique règle ses caméras et ses buses pour une taille de morceau : un flux homogène = un tri bien plus précis.',
-          'The main screen CR52 splits the glass into 4 size ranges, each stored in its own hopper. An optical sorter tunes its cameras and nozzles for one piece size: an even flow = a far more accurate sort.'),
-        null, [['TR85', '> 16 mm'], ['TR70', '10–16 mm'], ['TR60', '5–10 mm'], ['TR53', '0–5 mm']]],
+      [tr('Criblage par taille', 'Screening by size'), tr('Granulométrie', 'Size ranges'),
+        tr('Le crible sépare le verre en plusieurs granulométries, chacune stockée dans sa trémie. Un trieur optique règle ses caméras et ses buses pour une taille de morceau : un flux homogène = un tri bien plus précis.',
+          'The screen splits the glass into several size ranges, each stored in its own hopper. An optical sorter tunes its cameras and nozzles for one piece size: an even flow = a far more accurate sort.'),
+        null, [['> 16', 'mm'], ['10–16', 'mm'], ['5–10', 'mm'], ['0–5', 'mm']]],
       [tr('Courants de Foucault', 'Eddy current'), tr('Non-ferreux', 'Non-ferrous'),
         tr('Un rotor magnétique tourne très vite dans le tambour de tête : il repousse les métaux non ferreux — bouchons en aluminium, plomb, cuivre, étain — qui sont projetés par-dessus un séparateur. Le verre, lui, tombe juste devant.',
           'A magnetic rotor spins very fast inside the head drum: it repels non-ferrous metals — aluminium stoppers, lead, copper, tin — which are thrown over a splitter. The glass simply drops just in front.'),
@@ -134,30 +136,33 @@
           'Clean cullet is stored by grade (F43, F62 High Iron Flint, F62BTF Low Iron Flint), then loaded onto trucks to glassworks, where it is remelted into new bottles.'),
         ['F43', 'F62 · High Iron Flint', 'F62BTF · Low Iron Flint']]
     ];
-    return S.map(function (x, i) { return { n: (i < 9 ? '0' : '') + (i + 1), c: C[i], t: x[0], k: x[1], p: x[2], e: x[3], g: x[4] }; });
+    var OV = ((window.mxHome && window.mxHome()) || {}).steps || {};
+    return S.map(function (x, i) { var o = OV[i] || {}; return { n: (i < 9 ? '0' : '') + (i + 1), c: C[i], t: o.t || x[0], k: o.k || x[1], p: o.p || x[2], e: o.e ? String(o.e).split(',').map(function (z) { return z.trim(); }).filter(Boolean) : x[3], g: x[4], img: o.img || '' }; });
   }
-  function procImg(i) {
-    return '<div class="sl-pimg"><img src="img/process/process-' + (i < 9 ? '0' : '') + (i + 1) + '.jpg" alt="" loading="lazy" decoding="async"></div>';
+  function procImg(i, src) {
+    return '<div class="sl-pimg"><img src="' + (src || ('img/process/process-' + (i < 9 ? '0' : '') + (i + 1) + '.jpg')) + '" alt="" loading="lazy" decoding="async"></div>';
   }
+  window.mxEditStepN = function (i) { var x = procSteps()[i]; if (window.mxEditStep) mxEditStep(i, x); };
   function procPanel(x) {
     var i = +x.n - 1;
-    return procImg(i) + '<div class="sl-ptx"><div class="sl-ptop"><span class="sl-pk">' + esc(x.k) + '</span><span class="sl-pnav">' +
-      '<button type="button" class="sl-pprev" aria-label="' + tr('Étape précédente', 'Previous step') + '"' + (i ? '' : ' disabled') + '>←</button>' +
+    return procImg(i, x.img) + '<div class="sl-ptx"><div class="sl-ptop"><span class="sl-pk">' + esc(x.k) + '</span><span class="sl-pnav">' +
+      '<button type="button" class="sl-pprev" aria-label="' + tr('Étape précédente', 'Previous step') + '"' + (i ? '' : ' disabled') + '>' + ((window.MXI && MXI.chev) ? '<span class="flip">' + MXI.chev + '</span>' : '&lt;') + '</button>' +
       '<span>' + x.n + ' / ' + procSteps().length + '</span>' +
-      '<button type="button" class="sl-pnext" aria-label="' + tr('Étape suivante', 'Next step') + '"' + (i < procSteps().length - 1 ? '' : ' disabled') + '>→</button></span></div>' +
+      '<button type="button" class="sl-pnext" aria-label="' + tr('Étape suivante', 'Next step') + '"' + (i < procSteps().length - 1 ? '' : ' disabled') + '>' + ((window.MXI && MXI.chev) || '&gt;') + '</button></span></div>' +
       '<h3>' + esc(x.t) + '</h3><p>' + esc(x.p) + '</p>' +
       (x.g ? '<div class="sl-pg">' + x.g.map(function (g, j) { return '<div style="--h:' + (100 - j * 18) + '%"><i></i><b>' + g[0] + '</b><span>' + g[1] + '</span></div>'; }).join('') + '</div>' : '') +
-      (x.e ? '<div class="sl-pe">' + x.e.map(function (e) { return '<i>' + esc(e) + '</i>'; }).join('') + '</div>' : '') + '</div>';
+      (x.e ? '<div class="sl-pe">' + x.e.map(function (e) { return '<i>' + esc(e) + '</i>'; }).join('') + '</div>' : '') +
+      (window.mxAdmin && mxAdmin() ? '<button type="button" class="sl-admed small" onclick="mxEditStepN(' + i + ')">' + ((window.MXI && MXI.edit) || '') + tr('Modifier cette étape', 'Edit this step') + '</button>' : '') + '</div>';
   }
   function procHTML() {
     var S = procSteps();
-    return '<section class="sl-proc"><div class="sl-in"><p class="sl-k">' + tr('Le process · site de Reims', 'The process · Reims site') + '</p>' +
+    return '<section class="sl-proc"><div class="sl-in"><p class="sl-k">' + tr('Le process · site de ', 'The process · ') + esc(siteNm()) + tr('', ' site') + '</p>' +
       '<h2 class="sl-h2 dark">' + tr('De la benne à verre', 'From the bottle bank') + ' <em>' + tr('au calcin prêt pour le four', 'to furnace-ready cullet') + '</em></h2>' +
       '<p class="sl-pi">' + tr('Des déchets des bennes à verre jusqu’au calcin prêt pour le four, en 10 étapes. Cliquez sur une étape pour voir la machine.', 'From bottle-bank waste to furnace-ready cullet, in 10 steps. Click a step to see the machine.') + '</p>' +
       '<div class="sl-pw"><ol class="sl-pl">' + S.map(function (x, i) {
         return '<li><button type="button" class="sl-pb' + (i ? '' : ' on') + '" data-i="' + i + '" style="--c:' + x.c + '"><span>' + x.n + '</span><b>' + esc(x.t) + '</b></button></li>'; }).join('') +
       '</ol><div class="sl-pd" style="--c:' + S[0].c + '">' + procPanel(S[0]) + '</div></div>' +
-      '<button type="button" class="sl-pf" onclick="go(\'flowsheet\')">' + tr('Voir le flowsheet interactif', 'Open the interactive flowsheet') + ' →</button>' +
+      '<button type="button" class="sl-pf" onclick="go(\'flowsheet\')">' + tr('Voir le flowsheet interactif', 'Open the interactive flowsheet') + '</button>' +
       '</div></section>';
   }
   function initProc(root) {
@@ -182,7 +187,7 @@
     return '<section class="sl-safe"><div class="sl-in"><p class="sl-k">' + tr('Sécurité', 'Safety') + '</p>' +
       '<h2 class="sl-h2">' + tr('Avant toute intervention :', 'Before any intervention:') + ' <em>' + tr('on consigne.', 'lock out.') + '</em></h2>' +
       '<p class="sl-sp">' + tr('Énergies coupées, cadenas posé, absence d’énergie vérifiée. Aucune exception, même pour « juste un réglage ».', 'Energies off, padlock on, absence of energy checked. No exception, even for “just an adjustment”.') + '</p>' +
-      (t ? '<button type="button" class="sl-sbtn" onclick="openTuto(\'' + esc(t.id) + '\')">' + tr('Revoir la procédure de consignation', 'Review the lockout procedure') + ' →</button>' : '') +
+      (t ? '<button type="button" class="sl-sbtn" onclick="openTuto(\'' + esc(t.id) + '\')">' + tr('Revoir la procédure de consignation', 'Review the lockout procedure') + '</button>' : '') +
       '</div></section>';
   }
   function glossHTML() {
@@ -192,12 +197,12 @@
       '<h2 class="sl-h2 dark">' + tr('Le vocabulaire', 'The vocabulary') + ' <em>' + tr('du tri', 'of sorting') + '</em></h2>' +
       '<div class="sl-ggrid">' + g.map(function (x) {
         return '<div class="sl-gcard"><b>' + esc(isEN() ? (x.word_en || x.word) : x.word) + '</b><p>' + esc(isEN() ? (x.def_en || x.def) : x.def) + '</p></div>';
-      }).join('') + '</div><button type="button" class="sl-more" onclick="go(\'glossaire\')">' + tr('Tous les mots-clés', 'All keywords') + ' →</button></div></section>';
+      }).join('') + '</div><button type="button" class="sl-more" onclick="go(\'glossaire\')">' + tr('Tous les mots-clés', 'All keywords') + '</button></div></section>';
   }
   function footHTML() {
     var links = ''; try { links = navList().filter(function (n) { return n[0] !== 'home'; }).map(function (n) { return '<button type="button" onclick="go(\'' + n[0] + '\')">' + esc(T(n[2])) + '</button>'; }).join(''); } catch (e) { }
     var ver = ''; try { ver = APP_VER; } catch (e) { }
-    return '<div class="sl-fgrid"><div><b class="sl-fbrand">' + tr('Tri optique du verre', 'Optical glass sorting') + '</b><p class="meta">Tutos maintenance · Sibelco Reims' + (ver ? ' · ' + esc(ver) : '') + '</p></div>' +
+    return '<div class="sl-fgrid"><div><b class="sl-fbrand">' + tr('Tri optique du verre', 'Optical glass sorting') + '</b><p class="meta">Tutos maintenance · Sibelco ' + esc(siteNm()) + (ver ? ' · ' + esc(ver) : '') + '</p></div>' +
       '<nav class="sl-flinks">' + links + '</nav></div>';
   }
 
@@ -294,7 +299,7 @@
 
   /* ---------- 2. MISE EN PLACE (hauteurs) ---------- */
   function hh() { var h = document.querySelector('header'); return h && getComputedStyle(h).position === 'sticky' ? h.offsetHeight : 0; }
-  var mobile = function () { return window.innerWidth <= 760; };
+  var mobile = function () { return window.innerWidth <= 600; };
   function layout() {
     var r = app.querySelector('.sl'); if (!r) return;
     r.style.setProperty('--hh', hh() + 'px');
@@ -334,7 +339,13 @@
   }
   window.addEventListener('wheel', function (e) {
     if (RM || !isHome() || e.ctrlKey || mobile()) return;
-    if (e.target.closest && e.target.closest('.logo3d,.gres,select,textarea,[contenteditable],.instov,.flmodal')) return;
+    if (e.target.closest && e.target.closest('.logo3d,.gres,select,textarea,[contenteditable],.instov,.flmodal,.mx-modal,.sitepick')) return;
+    // menu de gauche ouvert : s'il a de quoi défiler, la molette fait défiler le menu ; sinon elle fait défiler la page
+    var sd = e.target.closest && e.target.closest('#side');
+    if (sd && sd.scrollHeight > sd.clientHeight + 2) {
+      var atTop = sd.scrollTop <= 0 && e.deltaY < 0, atEnd = sd.scrollTop + sd.clientHeight >= sd.scrollHeight - 1 && e.deltaY > 0;
+      if (!atTop && !atEnd) return;
+    }
     e.preventDefault();
     if (!gliding) target = window.scrollY;
     glideTo(target + e.deltaY * (e.deltaMode === 1 ? 40 : 1));
@@ -353,14 +364,83 @@
     'Réglage / Calibration': 'regl', 'Adjustment / Calibration': 'regl', 'Remplacement': 'remp', 'Replacement': 'remp', 'Dépannage': 'depa', 'Troubleshooting': 'depa' };
   function polish() {
     var chips = app.querySelector(':scope > .chips');
-    if (chips && !app.querySelector('.pg-h')) {
-      var n = app.querySelectorAll('.grid > .card').length, lb = 'Tutos maintenance';
+    if (chips && !app.querySelector('.pg-h') && !app.querySelector('.pbanner')) {
+      var n = app.querySelectorAll('.grid > .card:not(.mx-off)').length, lb = 'Tutos maintenance';
       try { lb = T('nav_tutos'); } catch (e) { }
-      chips.insertAdjacentHTML('beforebegin', '<div class="pg-h"><p class="pg-k">Sibelco · Reims</p><h1>' + esc(lb) + '</h1><p class="pg-c">' + n + ' ' + (n > 1 ? tr('tutoriels', 'tutorials') : tr('tutoriel', 'tutorial')) + '</p></div>');
+      chips.insertAdjacentHTML('beforebegin', '<div class="pg-h"><p class="pg-k">Sibelco · ' + esc(siteNm()) + '</p><h1>' + esc(lb) + '</h1><p class="pg-c">' + n + ' ' + (n > 1 ? tr('tutoriels', 'tutorials') : tr('tutoriel', 'tutorial')) + '</p></div>');
     }
     app.querySelectorAll('.grid > .card.tcard:not([data-cat])').forEach(function (c) {
       var t = c.querySelector('.tag'); c.dataset.cat = t ? (CATC[t.textContent.trim()] || 'x') : 'x';
     });
+  }
+
+
+  /* ---------- Bandeau bleu en tête de chaque onglet (même style que la carte « Bienvenue ») ----------
+     On reprend le titre de la page (et ses boutons s'il y en a peu), on ajoute un petit compteur. */
+  var PB_VIEWS = { list: 1, fiches: 1, gloss: 1, jeux: 1, flow: 1, profil: 1, settings: 1, equipe: 1, conv: 1, custom: 1 };
+  function pageBanner() {
+    if (app.querySelector('.homehd') || app.querySelector('.pbanner')) return;
+    var st = (typeof state !== 'undefined' && state) || {}, sec = st.section || '', v = st.view || '';
+    if (!PB_VIEWS[v]) return;
+    var title = '', sub = '', right = [], kill = [];
+    try { var nv = (typeof NAV !== 'undefined' ? NAV : []).find(function (n) { return n[0] === sec; }); if (nv) title = T(nv[2]); } catch (e) { }
+    var first = app.firstElementChild;
+    var pgh = app.querySelector(':scope > .pg-h');
+    if (pgh) { title = title || pgh.querySelector('h1').textContent; kill.push(pgh); }
+    else if (first && first.classList.contains('row') && first.querySelector(':scope > h2')) {
+      var h = first.querySelector(':scope > h2'); title = title || h.textContent;
+      var ctr = Array.prototype.filter.call(first.children, function (c) { return c !== h; });
+      if (ctr.length <= 3) { right = ctr; kill.push(first); } else h.remove();
+    } else if (first && first.tagName === 'H2') {
+      title = title || first.textContent; kill.push(first);
+      var nx = first.nextElementSibling; if (nx && nx.tagName === 'P' && nx.classList.contains('meta')) { sub = nx.textContent; kill.push(nx); }
+    }
+    if (!title) return;
+    var n = app.querySelectorAll('.grid > .card:not(.mx-off)').length;
+    if (!sub) {
+      if (v === 'list') sub = n + ' ' + (n > 1 ? tr('tutoriels', 'tutorials') : tr('tutoriel', 'tutorial'));
+      else if (v === 'fiches') sub = n + ' ' + (n > 1 ? tr('fiches', 'sheets') : tr('fiche', 'sheet'));
+      else if (v === 'gloss') { var g = app.querySelectorAll('.glcard,.card').length; if (g) sub = g + ' ' + tr('mots-clés', 'keywords'); }
+    }
+    var icon = '';   // plus de grande icône en fond du bandeau
+    var b = document.createElement('section'); b.className = 'pbanner';
+    b.innerHTML = icon + '<div class="pb-txt"><p class="pb-eye">Sibelco · ' + esc(siteNm()) + '</p><h2>' + esc(title) + '</h2>' + (sub ? '<p class="pb-sub">' + esc(sub) + '</p>' : '') + '</div>' + (right.length ? '<div class="pb-right"></div>' : '');
+    var pr = b.querySelector('.pb-right'); right.forEach(function (c) { pr.appendChild(c); });
+    kill.forEach(function (k) { if (k.parentNode) k.parentNode.removeChild(k); });
+    app.insertBefore(b, app.firstChild);
+  }
+
+
+  /* ---------- Transition à chaque changement d'onglet / de page ----------
+     Une barre bleue file sous le bandeau du haut, le bandeau de la page descend, puis les blocs et les cartes montent un par un.
+     Rejouée seulement quand on change vraiment de page (pas quand on tape dans un filtre). */
+  var lastKey = null, pgT = 0;
+  function pageIn() {
+    var st = (typeof state !== 'undefined' && state) || {};
+    var key = [st.view, st.section, st.mach || '', st.id || '', st.fid || ''].join('|');
+    if (key === lastKey) return; var first = lastKey === null; lastKey = key;
+    // bandeau de l'onglet : animation d'entrée (photo qui se pose, trait qui se dessine, chiffres qui défilent)
+    var pb = app.querySelector('.pbanner');
+    if (pb && !RM) {
+      if (!pb.querySelector('.pb-sheen')) { var sh = document.createElement('span'); sh.className = 'pb-sheen'; pb.appendChild(sh); }
+      pb.classList.remove('pb-anim'); void pb.offsetWidth; pb.classList.add('pb-anim');
+      pb.querySelectorAll('.pb-stats b').forEach(function (el) {
+        var to = parseInt(el.textContent, 10); if (!(to > 0) || String(to) !== el.textContent.trim()) return;
+        var t0 = performance.now(), d = 900 + Math.min(to, 60) * 8;
+        el.textContent = '0';
+        (function step(t) { var k = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - k, 3); el.textContent = String(Math.round(to * e)); if (k < 1) requestAnimationFrame(step); })(t0);
+      });
+    }
+    if (RM || first) return;
+    var bar = document.getElementById('pgbar');
+    if (!bar) { bar = document.createElement('div'); bar.id = 'pgbar'; document.body.appendChild(bar); }
+    bar.classList.remove('go'); void bar.offsetWidth; bar.classList.add('go');
+    if (app.querySelector('.homehd')) return;
+    var n = 0;
+    Array.prototype.forEach.call(app.children, function (c) { c.style.setProperty('--pi', Math.min(n++, 8)); });
+    app.querySelectorAll('.grid > .card').forEach(function (c, i) { c.style.setProperty('--ci', Math.min(i, 14)); });
+    app.classList.remove('pg-anim'); void app.offsetWidth; app.classList.add('pg-anim');
+    clearTimeout(pgT); pgT = setTimeout(function () { app.classList.remove('pg-anim'); }, 1600);
   }
 
   /* ---------- Chef d'orchestre : quand app.js redessine une page ---------- */
@@ -371,8 +451,8 @@
       busy = false;
       try {
         polish();
-        if (!app.querySelector('.homehd')) { document.body.classList.remove('sl-on'); gliding = false; return; }
-        buildHome(); layout(); onScroll();
+        if (!app.querySelector('.homehd')) { document.body.classList.remove('sl-on'); gliding = false; try { pageBanner(); } catch (e) { } try { pageIn(); } catch (e) { } return; }
+        buildHome(); layout(); onScroll(); try { pageIn(); } catch (e) { }
       } catch (e) { if (window.console) console.warn('anim.js', e); }
     });
   }

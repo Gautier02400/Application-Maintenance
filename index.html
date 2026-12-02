@@ -97,6 +97,22 @@
  ============================================================================
 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>
+/* MÊME RENDU SUR PC, TABLETTE ET TÉLÉPHONE : sur un écran tactile plus petit qu'un PC, la page est dessinée à la largeur
+   d'un écran de PC puis réduite pour tenir dans l'écran (comme une image qu'on rétrécit). Tablette : largeur 1100 px ;
+   téléphone : largeur 660 px avec un texte un peu plus gros pour rester lisible. Sur PC : rien ne change. */
+(function () {
+  var m = document.querySelector('meta[name=viewport]'), de = document.documentElement;
+  function fit() {
+    var touch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+    var land = window.matchMedia && matchMedia('(orientation: landscape)').matches;
+    var dw = land ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height), c = 'width=device-width, initial-scale=1, viewport-fit=cover', k = '';
+    if (touch && dw < 1100) { if (dw >= 700) { c = 'width=1100, viewport-fit=cover'; k = 'vw-tab'; } else { c = 'width=660, viewport-fit=cover'; k = 'vw-phone'; } }
+    m.setAttribute('content', c); de.classList.remove('vw-tab', 'vw-phone'); if (k) de.classList.add(k);
+  }
+  fit(); window.addEventListener('orientationchange', function () { setTimeout(fit, 250); });
+})();
+</script>
 <title>Tutos Maintenance – Tri optique verre</title>
 <!--
  PWA : ces lignes relient la page au manifest (nom, couleurs, icônes) pour pouvoir
@@ -196,6 +212,7 @@ window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); w
    - Démarrage : boot()
 -->
 <script src="app.js"></script>
+<script src="machines.js"></script>
 <!-- ANIMATIONS (apparitions, bandeau d'accueil animé...) : facultatif, retirez cette ligne pour les désactiver -->
 <script src="anim.js"></script>
 </body>

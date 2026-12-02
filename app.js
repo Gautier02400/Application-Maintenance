@@ -1443,7 +1443,7 @@ function renderHome(){
   $('app').innerHTML=`
    <div class="panel homehd"><div class="homeinfo">
      <h2>${esc(T('welcome'))}${settings.name?', '+esc(settings.name):''}</h2>
-     <div class="row homecls"><span>${esc(T('your_class'))}</span><span class="cls cls${c}">${esc(clsL(c))}</span>${settings.trained?`<span class="trained">✓ ${esc(T('trained_on'))} ${esc(fmtDate(settings.trained))}</span>`:''}</div>
+     <div class="row homecls"><div class="hk hcls cls${c}"><small>${esc(String(clsL(c)).split(' – ')[0])}</small><b>${esc(String(clsL(c)).split(' – ').slice(1).join(' – ')||clsL(c))}</b></div>${settings.trained?`<div class="hk htr"><small>${L('Formation validée','Training validated')}</small><b>${esc(fmtDate(settings.trained))}</b></div>`:''}</div>
      <p class="meta">${esc(clsD(c))}</p>
      <div class="stats"><div class="stat"><b>${tutos.filter(t=>!isLocked(t)&&tutoVisible(t)).length}</b>${L('tutos accessibles','tutorials available')}</div><div class="stat"><b>${fiches.length}</b>${L('fiches','sheets')}</div><div class="stat"><b>${GAMES.length}</b>${L('jeux','games')}</div></div></div>
      <div class="logocol"><div class="logo3d"></div><div class="wordmark sm">SIBELCO</div></div></div>
@@ -1452,7 +1452,7 @@ function renderHome(){
    ${resumeHTML()}
    <div class="panel gsearch"><input id="gq" type="search" autocomplete="off" placeholder="${esc(L('Rechercher partout : tuto, fiche, mot-clé…','Search everywhere: tutorial, sheet, keyword…'))}" oninput="gSearch(this.value)" aria-label="${esc(L('Recherche globale','Global search'))}"><div id="gres" class="gres" role="list"></div></div>
    ${progHTML(true)}
-   <div class="tiles">${navList().filter(n=>(NAV.slice(1,7).some(m=>m[0]===n[0])||isCust(n[0]))).map(([k,i,l])=>tileHTML(k,l)).join('')}</div>
+   <div class="tiles">${navList().filter(n=>(NAV.slice(1,8).some(m=>m[0]===n[0])||isCust(n[0]))).map(([k,i,l])=>tileHTML(k,l)).join('')}</div>
    <p class="disclaimer">${esc(T('footer'))}</p>`;
   window.scrollTo(0,0);
 }
@@ -1842,12 +1842,14 @@ function flTipHTML(tag){
    <div class="flgo ${i.linked?'ok':''}">${FL.edit?L('Clic : modifier les infos','Click: edit info'):i.linked?L('Clic : ouvrir la fiche constructeur → ','Click: open manufacturer sheet → ')+esc(i.fiche.title):L('Aucune fiche constructeur liée','No manufacturer sheet linked')}</div></div>`;
 }
 function flTipShow(tag,px,py,pinned){
-  const t=$('flTip'),box=$('flBox'); if(!t) return; t.innerHTML=flTipHTML(tag)+(pinned?`<div class="row" style="padding:0 10px 10px;gap:6px">${(flInfo(tag).linked&&!FL.edit)?`<button class="primary" onclick="flOpen('${tag}')">${L('Ouvrir la fiche','Open sheet')}</button>`:''}${canEditFiche('constructeur')?`<button onclick="flEditor('${tag}')">${L('Modifier','Edit')}</button>`:''}<button onclick="flTipHide()">×</button></div>`:'');
+  const t=$('flTip'),box=$('flBox'); if(!t) return; t.innerHTML=flTipHTML(tag)+(pinned?`<div class="row" style="padding:0 10px 10px;gap:6px">${(flInfo(tag).linked&&!FL.edit)?`<button class="primary" onclick="flOpen('${tag}')">${L('Ouvrir la fiche','Open sheet')}</button>`:''}${canEditFiche('constructeur')?`<button onclick="flEditor('${tag}')">${L('Modifier','Edit')}</button>`:''}${isAdmin()&&FL.pinK?`<button class="danger" title="${esc(L('Supprimer cette case','Delete this zone'))}" onclick="flTipDelZone()">× ${L('Supprimer la case','Delete zone')}</button>`:`<button onclick="flTipHide()">×</button>`}</div>`:'');
   t.hidden=false; t.classList.toggle('pin',!!pinned);
   const bw=box.clientWidth,bh=box.clientHeight,tw=t.offsetWidth,th=t.offsetHeight;
   let x=px+16,y=py+16; if(x+tw>bw-6) x=px-tw-16; if(y+th>bh-6) y=py-th-16; t.style.left=Math.max(6,x)+'px'; t.style.top=Math.max(6,y)+'px';
 }
-function flTipHide(){ const t=$('flTip'); if(t){ t.hidden=true; t.classList.remove('pin'); } FL.pin=null; }
+function flTipHide(){ const t=$('flTip'); if(t){ t.hidden=true; t.classList.remove('pin'); } FL.pin=null; FL.pinK=null; }
+/* croix de la bulle (administrateur) : supprime la case cliquée du plan (on peut la remettre avec « Rétablir les cases d’origine ») */
+async function flTipDelZone(){ const k=FL.pinK, tag=FL.pin; if(!k) return flTipHide(); const ok=typeof askOk==='function'?await askOk(L('Supprimer la case « '+tag+' » du flowsheet ?','Delete the zone “'+tag+'” from the flowsheet?')):confirm(L('Supprimer cette case ?','Delete this zone?')); if(!ok) return; flTipHide(); flZoneDel(k); }
 function flOpen(tag){ const i=flInfo(tag); if(i.fiche){ flTipHide(); openFiche(i.fiche.id); } else toast(L('Aucune fiche constructeur liée à cet équipement','No manufacturer sheet linked to this item')); }
 /* ---- souris, doigts, molette ---- */
 function flBind(box){
@@ -1859,7 +1861,7 @@ function flBind(box){
       if(FL.zd&&FL.ptr.size===1&&FL.moved>6){ flDrawMove(e); return; }
       if(FL.moved>6){ const r=box.getBoundingClientRect(),v=FL.vb; flSetVB({x:v.x-dx/r.width*v.w,y:v.y-dy/r.height*v.h,w:v.w,h:v.h}); flTipHide(); return; }
     }
-    if(e.pointerType==='mouse'&&!FL.ptr.size&&!FL.zedit){ const h=hot(e); if(h){ const r=box.getBoundingClientRect(); flTipShow(h.dataset.tag,e.clientX-r.left,e.clientY-r.top,false); } else if(!FL.pin) flTipHide(); }
+    if(e.pointerType==='mouse'&&!FL.ptr.size&&!FL.zedit&&!FL.pin){ const h=hot(e); if(h){ const r=box.getBoundingClientRect(); flTipShow(h.dataset.tag,e.clientX-r.left,e.clientY-r.top,false); } else if(!FL.pin) flTipHide(); }
   });
   box.addEventListener('pointerdown',e=>{ if(e.target.closest('#flTip')) return; FL.ptr.set(e.pointerId,{x:e.clientX,y:e.clientY}); if(FL.ptr.size===1) FL.moved=0; FL.zd=(FL.zedit&&FL.zdraw&&FL.ptr.size===1)?flPt(e):null; FL.d0=0; box.setPointerCapture&&box.setPointerCapture(e.pointerId); });
   const up=e=>{
@@ -1867,15 +1869,17 @@ function flBind(box){
     if(FL.zedit&&flZUp(e)) return;
     if(FL.moved<=6&&FL.ptr.size===0){
       const el=document.elementFromPoint(e.clientX,e.clientY), h=el&&el.closest&&el.closest('.fh');
-      if(h){ const tag=h.dataset.tag;
+      if(h){ const tag=h.dataset.tag; FL.pinK=h.dataset.k;
         if(FL.edit) flEditor(tag);
-        else if(e.pointerType==='mouse'){ if(flInfo(tag).linked) flOpen(tag); else flTipShow(tag,e.clientX-box.getBoundingClientRect().left,e.clientY-box.getBoundingClientRect().top,true); }
+        else if(e.pointerType==='mouse'){ if(flInfo(tag).linked&&!canEditFiche('constructeur')) flOpen(tag); else { FL.pin=tag; flTipShow(tag,e.clientX-box.getBoundingClientRect().left,e.clientY-box.getBoundingClientRect().top,true); } }
         else { const r=box.getBoundingClientRect(); FL.pin=tag; flTipShow(tag,Math.max(10,e.clientX-r.left-60),Math.max(10,e.clientY-r.top-20),true); }
       } else flTipHide();
     }
   };
   box.addEventListener('pointerup',up); box.addEventListener('pointercancel',e=>{FL.ptr.delete(e.pointerId);});
   box.addEventListener('pointerleave',e=>{ if(e.pointerType==='mouse'&&!FL.pin){ flTipHide(); } });
+  // bulle épinglée (après un clic) : elle reste affichée et se ferme quand on clique ailleurs (en dehors de la bulle et du plan)
+  if(!window._flDocClose){ window._flDocClose=1; document.addEventListener('pointerdown',e=>{ if(!FL.pin) return; const t=e.target; if(t.closest&&(t.closest('#flTip')||t.closest('#flBox'))) return; flTipHide(); },true); }
   box.addEventListener('wheel',e=>{ e.preventDefault(); const p=flPt(e); flZoom(e.deltaY>0?1.18:1/1.18,p.x,p.y); },{passive:false});
   box.addEventListener('dblclick',e=>{ const p=flPt(e); flZoom(.5,p.x,p.y); });
 }
@@ -4370,7 +4374,7 @@ function loadModelViewer(){
 // poi = points de la visite guidée : [y, z (hauteur), angle horizontal°, angle vertical°, distance m, x facultatif] en coordonnées Blender de la machine
 // version des fichiers 3D : ajoutée à leur adresse (…glb?v=67) pour que les navigateurs prennent tout de suite la nouvelle version
 // (GitHub les garde 10 min en cache). Mise à jour automatiquement par maj-version.ps1, en même temps que sw.js.
-const APP_VER = 'v86';
+const APP_VER = 'v112';
 const M3D_LIST=[
  // Redwave 1500 CXF 3W II (RW1405 / RW1406, Reims) : modèle refait d'après le plan coté 01-0000186_04 et la description technique CXF/CX
  {id:'redwave', file:'modeles3d/redwave.glb', col:'#d7261e', name:'Redwave 1500 CXF', orbit:'35deg 62deg auto',
