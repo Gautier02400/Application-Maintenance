@@ -770,3 +770,74 @@ html.vw-phone .spmap .sp-item{padding:6px 12px}html.vw-phone .sp-fr{max-height:4
 @media (max-width:600px){.pbanner{padding:26px 22px}}
 .pbanner{background:#0a2f5a!important}
 .pbanner::before{background:linear-gradient(90deg,#0a2f5a 0%,#0a2f5a 42%,rgba(10,47,90,.86) 72%,rgba(10,47,90,.62) 100%),url('fond-verre.jpg') 70% center/cover no-repeat!important}
+
+/* ===== v113 : VERSION TÉLÉPHONE (vraie largeur de l'écran, classe vw-mob posée par index.html) ===== */
+@media (max-width:600px){
+  /* bandeau du haut : une seule ligne propre */
+  header .wrap{padding:6px 10px!important}
+  header h1,header.big h1{font-size:.92rem!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34vw}
+  header h1 small,header.big h1 small{display:none!important}
+  header .logo,header.big .logo{height:30px!important;padding:2px 5px!important}
+  .sitechip .sc-n{display:none}
+  /* cartes de tutos : méta lisibles */
+  .card .meta{display:flex;flex-wrap:wrap;gap:2px 10px}
+  .card .meta>span,.card .meta>a{white-space:nowrap}
+  /* section « un trieur pièce par pièce » : moins longue à faire défiler */
+  .sl-mach{height:calc((var(--n,8) + 2) * 72vh)!important}
+  /* bandeaux d'onglets */
+  .pbanner{padding:24px 20px!important;border-radius:14px!important;margin:12px 0 16px}
+  #app .pbanner h2{font-size:1.85rem!important}
+  .pbanner .pb-sub{font-size:.92rem}
+  .pb-stats>div{padding:2px 14px}
+  .pb-stats b{font-size:2rem!important}
+  .pbanner .pb-right{width:100%}
+  .pbanner .pb-right button{flex:1 1 auto}
+  /* accueil : bandeau Bienvenue */
+  .sl-stack>.homehd{padding:22px 18px!important;border-radius:14px!important}
+  .sl-stack>.homehd h2{font-size:1.9rem!important}
+  .sl-stack>.homehd .homecls{gap:8px}
+  .homehd .hk,.homehd .hk.hsite{flex:1 1 calc(50% - 8px);min-width:0}
+  .homehd .hk b{font-size:1rem;white-space:normal}
+  /* choix du site : titre d'abord, puis carte, puis liste */
+  .spmap .sp-right{order:0!important}
+  .spmap .sp-grid{display:flex!important;flex-direction:column;align-items:stretch}
+  .spmap .sp-left{display:contents}
+  .spmap .sp-eye{order:1}.spmap .sp-out{order:2;font-size:2.2rem!important}.spmap .sp-sub{order:3;margin:8px 0 4px!important}
+  .spmap .sp-right{order:4}.spmap .sp-list,.spmap .sp-info2{order:5}.spmap .sp-foot{order:6}
+  .sp-fr{max-height:42vh!important}
+  .sp-legend{flex-wrap:wrap;justify-content:center;gap:8px 16px}
+  /* onglets machine : barre défilable */
+  .mx-tabs{overflow-x:auto;scrollbar-width:none;flex-wrap:nowrap}
+  .mx-tabs::-webkit-scrollbar{display:none}
+  /* boutons plus faciles à toucher */
+  #app button,.chips button{min-height:38px}
+  .toast{left:12px!important;right:12px!important;transform:none!important;max-width:none!important}
+}
+@media (max-width:600px){
+  .tiles .card .meta,.grid .card .meta{display:flex!important;flex-wrap:wrap;gap:2px 8px;white-space:normal!important;overflow:visible!important}
+  .grid .card .meta>span:not(:last-child)::after{content:"·";margin-left:8px;opacity:.6}
+  header h1>span{display:none!important}
+  header h1,header.big h1{max-width:none!important;overflow:visible!important}
+  .spmap .sp-right{order:4!important}
+}
+@media (max-width:600px){
+  .updbar{left:10px!important;right:10px!important;transform:none!important;max-width:none!important;width:auto!important}
+  .homehd .hk.hcls,.homehd .hk.htr{flex:1 1 140px}
+  .homehd .hk.hsite{flex:1 1 100%}
+  .homehd .hk b{font-size:.95rem!important;overflow-wrap:anywhere}
+}
+@media (max-width:600px){
+  .homehd .hk.hcls{flex:1 1 100%}
+  .homehd .hk.htr,.homehd .hk.hsite{flex:1 1 130px}
+  .homehd .hk b{overflow-wrap:normal;font-size:1rem!important}
+}
+/* v114 : process — glisser pour changer d'étape */
+.sl-pd{user-select:none;-webkit-user-select:none;cursor:grab;transform:translateX(var(--dx,0px));transition:opacity .22s,transform .25s cubic-bezier(.2,.8,.2,1)}
+.sl-pd:active{cursor:grabbing}
+.sl-pd img{pointer-events:none}
+.sl-pd.out.nx{opacity:0;transform:translateX(-40px)}
+.sl-pd.out.pv{opacity:0;transform:translateX(40px)}
+.sl-pd.in.nx{animation:slInR .3s cubic-bezier(.2,.8,.2,1)}
+.sl-pd.in.pv{animation:slInL .3s cubic-bezier(.2,.8,.2,1)}
+@keyframes slInR{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
+@keyframes slInL{from{opacity:0;transform:translateX(-40px)}to{opacity:1;transform:none}}

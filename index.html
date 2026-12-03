@@ -107,8 +107,8 @@
     var touch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
     var land = window.matchMedia && matchMedia('(orientation: landscape)').matches;
     var dw = land ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height), c = 'width=device-width, initial-scale=1, viewport-fit=cover', k = '';
-    if (touch && dw < 1100) { if (dw >= 700) { c = 'width=1100, viewport-fit=cover'; k = 'vw-tab'; } else { c = 'width=660, viewport-fit=cover'; k = 'vw-phone'; } }
-    m.setAttribute('content', c); de.classList.remove('vw-tab', 'vw-phone'); if (k) de.classList.add(k);
+    if (touch && dw < 1100) { if (dw >= 700) { c = 'width=1100, viewport-fit=cover'; k = 'vw-tab'; } else { k = 'vw-mob'; } }   // tablette : page PC réduite ; téléphone : vraie largeur de l'écran, mise en page adaptée
+    m.setAttribute('content', c); de.classList.remove('vw-tab', 'vw-phone', 'vw-mob', 'vw-pcmini'); if (k) k.split(' ').forEach(function (z) { de.classList.add(z); });
   }
   fit(); window.addEventListener('orientationchange', function () { setTimeout(fit, 250); });
 })();

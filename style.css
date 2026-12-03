@@ -940,3 +940,11 @@ a.btn.teams{background:#4b53bc;color:#fff;border-color:#4b53bc;padding:8px 14px;
 @keyframes veilleIn{from{opacity:0}to{opacity:1}}
 @media (max-width:600px){ .veille-logo{width:120px;height:120px;border-radius:20px;padding:9px} }
 @media print{ .veille{display:none!important} }
+/* --- Cadrage des photos de profil (cropPhoto dans app.js) --- */
+.cropbox{max-width:360px;width:calc(100vw - 32px)}
+.cropview{position:relative;width:280px;height:280px;max-width:100%;margin:8px auto 10px;touch-action:none;cursor:grab;border-radius:14px;overflow:hidden;background:#1d2228}
+.cropview:active{cursor:grabbing}
+.cropview canvas{width:100%;height:100%;display:block}
+.cropring{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 999px rgba(0,0,0,.5);border:2px solid rgba(255,255,255,.9);pointer-events:none}
+/* --- Capture des vues 3D pour PowerPoint --- */
+.mvshot{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:rgba(10,18,30,.85);color:#fff;font-size:1.1rem}

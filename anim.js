@@ -158,7 +158,7 @@ function siteNm() { try { return window.mxSite ? window.mxSite().name : 'Reims';
     var S = procSteps();
     return '<section class="sl-proc"><div class="sl-in"><p class="sl-k">' + tr('Le process · site de ', 'The process · ') + esc(siteNm()) + tr('', ' site') + '</p>' +
       '<h2 class="sl-h2 dark">' + tr('De la benne à verre', 'From the bottle bank') + ' <em>' + tr('au calcin prêt pour le four', 'to furnace-ready cullet') + '</em></h2>' +
-      '<p class="sl-pi">' + tr('Des déchets des bennes à verre jusqu’au calcin prêt pour le four, en 10 étapes. Cliquez sur une étape pour voir la machine.', 'From bottle-bank waste to furnace-ready cullet, in 10 steps. Click a step to see the machine.') + '</p>' +
+      '<p class="sl-pi">' + tr('Des déchets des bennes à verre jusqu’au calcin prêt pour le four, en 10 étapes. Cliquez sur une étape, ou faites glisser la fiche vers la gauche ou la droite.', 'From bottle-bank waste to furnace-ready cullet, in 10 steps. Click a step, or swipe the card left or right.') + '</p>' +
       '<div class="sl-pw"><ol class="sl-pl">' + S.map(function (x, i) {
         return '<li><button type="button" class="sl-pb' + (i ? '' : ' on') + '" data-i="' + i + '" style="--c:' + x.c + '"><span>' + x.n + '</span><b>' + esc(x.t) + '</b></button></li>'; }).join('') +
       '</ol><div class="sl-pd" style="--c:' + S[0].c + '">' + procPanel(S[0]) + '</div></div>' +
@@ -170,11 +170,33 @@ function siteNm() { try { return window.mxSite ? window.mxSite().name : 'Reims';
     var S = procSteps(), d = w.querySelector('.sl-pd'), cur = 0;
     for (var k = 0; k < S.length; k++) { var im = new Image(); im.src = 'img/process/process-' + (k < 9 ? '0' : '') + (k + 1) + '.jpg'; }
     function show(i) {
-      if (i < 0 || i >= S.length || i === cur) return; cur = i; var x = S[i];
+      if (i < 0 || i >= S.length || i === cur) return; var cur0 = cur; cur = i; var x = S[i];
       w.querySelectorAll('.sl-pb').forEach(function (o) { var on = +o.dataset.i === i; o.classList.toggle('on', on); if (on && o.parentNode.parentNode.scrollWidth > o.parentNode.parentNode.clientWidth) o.parentNode.parentNode.scrollTo({ left: o.offsetLeft - 20, behavior: 'smooth' }); });
-      d.classList.add('out');
-      setTimeout(function () { d.style.setProperty('--c', x.c); d.innerHTML = procPanel(x); d.classList.remove('out'); }, RM ? 0 : 200);
+      var dir = i > cur0 ? 'nx' : 'pv';
+      d.classList.remove('nx', 'pv', 'in'); d.classList.add('out', dir);
+      setTimeout(function () { d.style.setProperty('--c', x.c); d.innerHTML = procPanel(x); d.classList.remove('out'); d.classList.add('in'); }, RM ? 0 : 200);
     }
+    // glisser du doigt (ou de la souris) vers la gauche / la droite = étape suivante / précédente
+    var sx = 0, sy = 0, st = 0, drag = false;
+    d.style.touchAction = 'pan-y';
+    d.addEventListener('pointerdown', function (e) { if (e.button > 0 || e.target.closest('button,a,input')) return; sx = e.clientX; sy = e.clientY; st = Date.now(); drag = true; });
+    d.addEventListener('pointermove', function (e) { if (!drag) return; var dx = e.clientX - sx; if (Math.abs(dx) > Math.abs(e.clientY - sy)) d.style.setProperty('--dx', Math.max(-60, Math.min(60, dx * .35)) + 'px'); });
+    function endDrag(e) {
+      if (!drag) return; drag = false; d.style.removeProperty('--dx');
+      var dx = e.clientX - sx, dy = e.clientY - sy;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.4 && Date.now() - st < 900) { d._sw = Date.now(); show(dx < 0 ? cur + 1 : cur - 1); }
+    }
+    d.addEventListener('pointerup', endDrag); d.addEventListener('pointercancel', function () { drag = false; d.style.removeProperty('--dx'); });
+    d.addEventListener('dragstart', function (e) { e.preventDefault(); });
+    // pavé tactile du PC : glisser à deux doigts vers la gauche / la droite
+    var wacc = 0, wlock = 0;
+    d.addEventListener('wheel', function (e) {
+      if (Math.abs(e.deltaX) <= Math.abs(e.deltaY)) return;
+      e.preventDefault(); e.stopPropagation();
+      if (Date.now() < wlock) return;
+      wacc += e.deltaX;
+      if (Math.abs(wacc) > 40) { show(wacc > 0 ? cur + 1 : cur - 1); wacc = 0; wlock = Date.now() + 450; }
+    }, { passive: false });
     w.addEventListener('click', function (e) {
       var b = e.target.closest('.sl-pb'); if (b) return show(+b.dataset.i);
       if (e.target.closest('.sl-pprev')) return show(cur - 1);

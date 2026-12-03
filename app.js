@@ -4374,7 +4374,7 @@ function loadModelViewer(){
 // poi = points de la visite guidée : [y, z (hauteur), angle horizontal°, angle vertical°, distance m, x facultatif] en coordonnées Blender de la machine
 // version des fichiers 3D : ajoutée à leur adresse (…glb?v=67) pour que les navigateurs prennent tout de suite la nouvelle version
 // (GitHub les garde 10 min en cache). Mise à jour automatiquement par maj-version.ps1, en même temps que sw.js.
-const APP_VER = 'v112';
+const APP_VER = 'v116';
 const M3D_LIST=[
  // Redwave 1500 CXF 3W II (RW1405 / RW1406, Reims) : modèle refait d'après le plan coté 01-0000186_04 et la description technique CXF/CX
  {id:'redwave', file:'modeles3d/redwave.glb', col:'#d7261e', name:'Redwave 1500 CXF', orbit:'35deg 62deg auto',
@@ -5628,3 +5628,128 @@ veilleArmer();
 // APERÇU RAPIDE : ouvrir l'appli avec « ?veille » à la fin de l'adresse (ex. http://localhost:8765/?veille)
 // -> l'écran de veille se lance au bout de 3 secondes, sans attendre 5 minutes (même sans être connecté).
 //if (/[?&]veille\b/.test(location.search)) setTimeout(veilleLancer, 3000);
+
+/* ============================================================================
+ CADRAGE DES PHOTOS DE PROFIL : après le choix d'une photo (ou avec « Ajuster »), une fenêtre permet de
+ la déplacer au doigt / à la souris et de zoomer (curseur, molette, pincement) dans le rond de l'avatar.
+ La photo d'origine (réduite à 900 px) est gardée dans le compte (photoSrc, jamais partagée dans donnees.json)
+ pour pouvoir réajuster plus tard sans perte.
+============================================================================ */
+function cropPhoto(src, cb){
+  const im = new Image();
+  im.onload = () => {
+    const V = 280, O = 400; let z = 1, ox = 0, oy = 0;
+    const base = V / Math.min(im.width, im.height);
+    const d = document.createElement('div'); d.id = 'cropModal'; d.className = 'flmodal';
+    d.innerHTML = `<div class="panel cropbox"><h3 style="margin-top:0">${L('Ajuster la photo','Adjust the picture')}</h3>
+      <div class="cropview"><canvas width="${V * 2}" height="${V * 2}"></canvas><div class="cropring"></div></div>
+      <label>${L('Zoom','Zoom')}</label><input type="range" class="cropz" min="1" max="4" step="0.01" value="1">
+      <p class="meta">${L('Faites glisser la photo pour la centrer dans le rond ; molette, pincement ou curseur pour zoomer.','Drag the picture to centre it in the circle; wheel, pinch or slider to zoom.')}</p>
+      <div class="row" style="gap:6px"><button class="primary cropok">${L('Valider','OK')}</button><button class="cropreset">${L('Recentrer','Re-centre')}</button><button class="cropno">${L('Annuler','Cancel')}</button></div></div>`;
+    document.body.appendChild(d);
+    const cv = d.querySelector('canvas'), ctx = cv.getContext('2d'), zr = d.querySelector('.cropz'), view = d.querySelector('.cropview');
+    const lim = () => { const s = base * z, w = im.width * s, h = im.height * s; ox = Math.max(-(w - V) / 2, Math.min((w - V) / 2, ox)); oy = Math.max(-(h - V) / 2, Math.min((h - V) / 2, oy)); };
+    const draw = (c, size) => { const s = base * z, k = size / V, w = im.width * s * k, h = im.height * s * k; c.fillStyle = '#fff'; c.fillRect(0, 0, size, size); c.imageSmoothingQuality = 'high'; c.drawImage(im, (size - w) / 2 + ox * k, (size - h) / 2 + oy * k, w, h); };
+    const redraw = () => { lim(); draw(ctx, V * 2); };
+    const setZ = v => { z = Math.max(1, Math.min(4, v)); zr.value = z; redraw(); };
+    zr.oninput = () => setZ(+zr.value);
+    view.addEventListener('wheel', e => { e.preventDefault(); setZ(z * Math.exp(-e.deltaY * 0.0015)); }, { passive: false });
+    const pts = new Map(); let pinch = 0;
+    view.addEventListener('pointerdown', e => { view.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); });
+    view.addEventListener('pointermove', e => {
+      if (!pts.has(e.pointerId)) return; const p = pts.get(e.pointerId);
+      if (pts.size === 1) { const r = V / view.clientWidth; ox += (e.clientX - p.x) * r; oy += (e.clientY - p.y) * r; redraw(); }
+      p.x = e.clientX; p.y = e.clientY;
+      if (pts.size === 2) { const [a, b] = [...pts.values()], dist = Math.hypot(a.x - b.x, a.y - b.y); if (pinch) setZ(z * dist / pinch); pinch = dist; }
+    });
+    const up = e => { pts.delete(e.pointerId); if (pts.size < 2) pinch = 0; };
+    view.addEventListener('pointerup', up); view.addEventListener('pointercancel', up);
+    d.querySelector('.cropreset').onclick = () => { ox = oy = 0; setZ(1); };
+    d.querySelector('.cropno').onclick = () => d.remove();
+    d.querySelector('.cropok').onclick = () => { const c = document.createElement('canvas'); c.width = c.height = O; draw(c.getContext('2d'), O); d.remove(); cb(c.toDataURL('image/jpeg', 0.88), src); };
+    redraw();
+  };
+  im.onerror = () => toast(L('Impossible d’ouvrir cette image','Could not open this picture'));
+  im.src = src;
+}
+// --- Mon profil : choisir puis cadrer, ou réajuster la photo actuelle ---
+let PROF_SRC = null;
+function profPreview(){ const p = $('profPv'); if (p) p.innerHTML = avatar({ photo: PROF_PHOTO, name: settings.name, cls: settings.cls }, 64); profAdjBtn(); }
+function profPhoto(inp){ const f = inp.files && inp.files[0]; if (!f) return; readImg(f, 900, 0.88, src => cropPhoto(src, (out, s) => { PROF_PHOTO = out; PROF_SRC = s; profPreview(); })); inp.value = ''; }
+function profAdjust(){
+  const src = PROF_SRC || settings.photoSrc || (PROF_PHOTO || settings.photo ? imgUrl(PROF_PHOTO || settings.photo) : '');
+  if (!src) return toast(L('Choisissez d’abord une photo','Choose a picture first'));
+  cropPhoto(src, (out, s) => { PROF_PHOTO = out; PROF_SRC = s; profPreview(); });
+}
+function profAdjBtn(){
+  const pv = $('profPv'); if (!pv) return; const row = pv.parentNode; let b = row.querySelector('.profadj');
+  const has = PROF_PHOTO === null ? !!settings.photo : !!PROF_PHOTO;
+  if (has && !b) { b = document.createElement('button'); b.type = 'button'; b.className = 'small profadj'; b.textContent = L('Ajuster (zoom, position)','Adjust (zoom, position)'); b.onclick = profAdjust; pv.after(b); }
+  if (!has && b) b.remove();
+}
+(function(){ const r = renderProfile; renderProfile = function(){ PROF_SRC = null; const x = r.apply(this, arguments); profAdjBtn(); return x; }; })();
+(function(){ const s = profSave; profSave = function(){ if (PROF_PHOTO === '') settings.photoSrc = ''; else if (PROF_SRC) settings.photoSrc = PROF_SRC; return s.apply(this, arguments); }; })();
+// --- Administrateur : mettre / ajuster / retirer la photo de quelqu'un, avec cadrage ---
+function admSetPhoto(id, ph, src){
+  if (!isAdmin()) return;
+  const u = users.find(x => x.id === id);
+  if (u) { u.photo = ph; u.photoSrc = ph ? (src || u.photoSrc || '') : ''; saveUsers(); if (u.annuaire) dirSync(u); if (id === settings.id) { settings.photo = ph; settings.photoSrc = u.photoSrc; } }
+  else { const d = dirGet(); if (d[id]) { d[id].photo = ph; d[id].maj = Date.now(); dirSave(d); } }
+  avUpdate(); lbClose(); if (state.view === 'equipe') renderOrg(); orgShow(id); toast(ph ? L('Photo mise à jour','Picture updated') : L('Photo retirée','Picture removed'));
+}
+function admPhoto(id, inp){
+  if (!isAdmin()) return;
+  if (!inp) return admSetPhoto(id, '');
+  const f = inp.files && inp.files[0]; if (f) readImg(f, 900, 0.88, src => cropPhoto(src, (out, s) => admSetPhoto(id, out, s)));
+}
+function admAdjust(id){
+  const p = people().find(x => x.id === id), u = users.find(x => x.id === id); if (!p || !p.photo) return;
+  const src = (u && u.photoSrc) || imgUrl(p.photo);
+  cropPhoto(src, (out, s) => admSetPhoto(id, out, s));
+}
+(function(){ const o = orgShow; orgShow = function(id){
+  const x = o.apply(this, arguments);
+  const m = $('lbModal'), p = people().find(q => q.id === id);
+  if (m && p && p.photo && isAdmin()) { const inp = m.querySelector(`input[onchange^="admPhoto"]`); const row = inp && inp.closest('.row');
+    if (row) row.insertAdjacentHTML('beforeend', `<button class="small" onclick="admAdjust('${esc(id)}')">${L('Ajuster (zoom, position)','Adjust (zoom, position)')}</button>`); }
+  return x; }; })();
+
+/* ============================================================================
+ VUES 3D POUR POWERPOINT : sur la page d'un modèle 3D, « Image pour PowerPoint » enregistre la vue affichée
+ (angle, zoom, technologie, ouverture / vue éclatée) en PNG haute définition (taille plein écran, même cadrage qu'à l'écran) sur fond transparent ;
+ « Copier l'image » la met dans le presse-papiers : il suffit de faire Ctrl + V dans PowerPoint.
+============================================================================ */
+async function mvShot(){
+  const mv = $('mv'); if (!mv || !mv.toBlob) throw new Error('mv');
+  const loop = mvLoop; if (loop) cancelAnimationFrame(mvLoop);
+  const css = mv.style.cssText, ov = document.createElement('div');
+  ov.className = 'mvshot'; ov.textContent = L('Préparation de l’image…', 'Preparing the picture…'); document.body.appendChild(ov);
+  try {
+    const R = (mv.clientHeight || 9) / (mv.clientWidth || 16); let W = innerWidth, Hh = Math.round(W * R); if (Hh > innerHeight) { Hh = innerHeight; W = Math.round(Hh / R); }   // plein écran, mêmes proportions : cadrage identique (la visionneuse ne dessine que ce qui est à l'écran)
+    mv.style.cssText = css + `;position:fixed;left:0;top:0;width:${W}px;height:${Hh}px;z-index:9998;max-width:none;max-height:none`;
+    await new Promise(r => setTimeout(r, 450)); await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    return await mv.toBlob({ mimeType: 'image/png', idealAspect: false });
+  } finally { mv.style.cssText = css; ov.remove(); if (loop) mvFlow(); }
+}
+function mvShotName(){
+  const m = M3D_LIST.find(x => x.id === M3DS.brand) || M3D_LIST[0], t = M3DS.tech && M3DS.tech !== 'all' ? '_' + M3DS.tech.toUpperCase() : '';
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  return (m.name + t).replace(/[^\w+-]+/g, '_') + `_vue3D_${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}-${p(d.getHours())}${p(d.getMinutes())}.png`;
+}
+async function mvCapture(copy){
+  let blob; try { blob = await mvShot(); } catch (e) { return toast(L('Capture impossible : attendez que le modèle 3D soit chargé','Capture failed: wait for the 3D model to load')); }
+  if (copy && navigator.clipboard && window.ClipboardItem) {
+    try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]); return toast(L('Image copiée : faites Ctrl + V dans PowerPoint','Picture copied: press Ctrl + V in PowerPoint')); }
+    catch (e) { toast(L('Copie refusée par le navigateur : l’image est téléchargée à la place','Copy blocked by the browser: the picture is downloaded instead')); }
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = mvShotName(); document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  if (!copy) toast(L('Image enregistrée (PNG haute définition, fond transparent) : Insertion > Images dans PowerPoint','Picture saved (high-definition PNG, transparent background): Insert > Pictures in PowerPoint'));
+}
+(function(){ const r = render3DModel; render3DModel = function(){
+  const x = r.apply(this, arguments);
+  const row = document.querySelector('.m3dctl .row');
+  if (row && !row.querySelector('.mvppt')) row.insertAdjacentHTML('beforeend',
+    `<button class="mvppt" onclick="mvCapture(false)" title="${esc(L('Enregistre la vue affichée en PNG haute définition sur fond transparent','Saves the current view as a high-definition PNG on a transparent background'))}">${L('Image pour PowerPoint','Picture for PowerPoint')}</button>` +
+    `<button class="mvppt" onclick="mvCapture(true)" title="${esc(L('Copie la vue : Ctrl + V dans PowerPoint','Copies the view: Ctrl + V in PowerPoint'))}">${L('Copier l’image','Copy picture')}</button>`);
+  return x; }; })();
