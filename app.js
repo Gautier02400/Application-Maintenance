@@ -5846,3 +5846,13 @@ function bootDone(){ document.documentElement.classList.remove('boot'); }
 (function(){ const e = window.enter; window.enter = function(){ sessTouch(); const x = e.apply(this, arguments); bootDone();
   if (SITE_LOCK) setTimeout(() => toast(SITE_LOCK === 'bad' ? L('Clé du site incorrecte : Paramètres > Sécurité des données','Wrong site key: Settings > Data security') : L('Données du site chiffrées : saisissez la clé dans Paramètres > Sécurité des données','Site data is encrypted: enter the key in Settings > Data security')), 900);
   return x; }; })();
+
+/* PAS D'ENREGISTREMENT DE LA PAGE AU CLAVIER : Ctrl + S (Cmd + S sur Mac) ne propose plus « Enregistrer la page sous… ».
+   Limite : cela n'empêche pas le menu du navigateur ni une capture d'écran ; la vraie protection des données reste
+   le chiffrement de donnees.json (Paramètres > Sécurité des données). */
+window.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === 's' || e.key === 'S' || e.code === 'KeyS')) {
+    e.preventDefault(); e.stopPropagation();
+    toast(L('L’enregistrement de la page est désactivé','Saving the page is disabled'));
+  }
+}, true);
