@@ -1485,15 +1485,19 @@ const validId=v=>/^[a-z0-9._-]{2,30}$/.test(v);
  Les anciens comptes (SHA-256 simple, ou "w..." de secours) restent acceptés : à la connexion réussie, l'empreinte est
  automatiquement refaite en PBKDF2 (voir checkPw). Sans crypto.subtle (page ouverte en http://), on refuse de créer un mot de passe.
 */
-const PW_MIN=6, PBKDF2_ITER=100000;
+// Décembre 2026 : 310 000 itérations (recommandation OWASP pour PBKDF2-SHA256), empreinte « p3$ ». Les empreintes « p2$ »
+// (100 000 itérations) restent acceptées et sont refaites en « p3$ » à la connexion suivante. 8 caractères minimum.
+const PW_MIN=8, PBKDF2_ITER=310000, PBKDF2_OLD=100000;
 const hexOf=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
 const hasCrypto=()=>!!(window.crypto&&crypto.subtle);
-async function hash(pw,salt){
+async function pbkdf2Hex(pw,salt,it){
   if(!hasCrypto()) throw new Error('nocrypto');
   const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveBits']);
-  const b=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode(salt),iterations:PBKDF2_ITER},k,256);
-  return 'p2$'+hexOf(b);
+  return hexOf(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:new TextEncoder().encode(salt),iterations:it},k,256));
 }
+async function hash(pw,salt){ return 'p3$'+await pbkdf2Hex(pw,salt,PBKDF2_ITER); }
+// comparaison en temps constant (ne révèle pas à quel caractère les empreintes diffèrent)
+function sameHash(a,b){ if(typeof a!=='string'||typeof b!=='string'||a.length!==b.length) return false; let d=0; for(let i=0;i<a.length;i++) d|=a.charCodeAt(i)^b.charCodeAt(i); return d===0; }
 // ancien format (avant PBKDF2) : servi UNIQUEMENT à vérifier les comptes existants, jamais à en créer
 async function hashLegacy(pw,salt,weak){
   if(weak||!hasCrypto()){ let h=5381; for(const c of salt+pw) h=((h<<5)+h+c.charCodeAt(0))|0; return 'w'+h; }
@@ -1502,8 +1506,8 @@ async function hashLegacy(pw,salt,weak){
 // vérifie le mot de passe d'un compte ; si c'est un ancien format, le convertit en PBKDF2 (renvoie true/false)
 async function checkPw(u,pw){
   if(!u||typeof u.pw!=='string') return false;
-  if(u.pw.startsWith('p2$')) return hasCrypto()&&(await hash(pw,u.salt))===u.pw;
-  const ok=(await hashLegacy(pw,u.salt,u.pw.startsWith('w')))===u.pw;
+  if(u.pw.startsWith('p3$')) return hasCrypto()&&sameHash(await hash(pw,u.salt),u.pw);
+  const ok=u.pw.startsWith('p2$')?(hasCrypto()&&sameHash('p2$'+await pbkdf2Hex(pw,u.salt,PBKDF2_OLD),u.pw)):sameHash(await hashLegacy(pw,u.salt,u.pw.startsWith('w')),u.pw);
   if(ok&&hasCrypto()){ try{ u.salt=uid(); u.pw=await hash(pw,u.salt); saveUsers(); }catch(e){} }
   return ok;
 }
@@ -1566,15 +1570,16 @@ async function doForcePw(){
 let loginBusy=false;
 async function doLogin(){
   if(loginBusy) return;
-  let fails=0, until=0; try{ fails=+sessionStorage.getItem('sibelco_lfail')||0; until=+sessionStorage.getItem('sibelco_lwait')||0; }catch(e){}
+  // compteur d'échecs gardé dans localStorage : fermer / rouvrir l'appli ne le remet plus à zéro
+  let fails=0, until=0; try{ fails=+localStorage.getItem('sibelco_lfail')||0; until=+localStorage.getItem('sibelco_lwait')||0; }catch(e){}
   if(Date.now()<until){ aerr(L(`Trop d’essais : patientez ${Math.ceil((until-Date.now())/1000)} s`,`Too many attempts: wait ${Math.ceil((until-Date.now())/1000)} s`)); return; }
   const id=$('li').value.trim().toLowerCase(), pw=$('lp').value, u=users.find(x=>x.id===id);
   loginBusy=true; let ok=false; try{ ok=await checkPw(u,pw); }catch(e){} loginBusy=false;
   if(!ok){
-    fails++; try{ sessionStorage.setItem('sibelco_lfail',fails); if(fails>=3) sessionStorage.setItem('sibelco_lwait',Date.now()+Math.min(60000,1000*2**(fails-2))); }catch(e){}
+    fails++; try{ localStorage.setItem('sibelco_lfail',fails); if(fails>=3) localStorage.setItem('sibelco_lwait',Date.now()+Math.min(15*60000,1000*2**(fails-2))); }catch(e){}   // 2 s, 4 s, 8 s… jusqu'à 15 min
     aerr(L('Identifiant ou mot de passe incorrect','Wrong login or password')); return;
   }
-  try{ sessionStorage.removeItem('sibelco_lfail'); sessionStorage.removeItem('sibelco_lwait'); }catch(e){}
+  try{ localStorage.removeItem('sibelco_lfail'); localStorage.removeItem('sibelco_lwait'); }catch(e){}
   if(u.mustChange||pw.length<PW_MIN||WEAK_PW.includes(pw.toUpperCase())){ u.mustChange=true; saveUsers(); renderForcePw(u); return; }
   try{localStorage.setItem(SESS,u.id);}catch(e){} enter(u);
 }
@@ -4374,7 +4379,7 @@ function loadModelViewer(){
 // poi = points de la visite guidée : [y, z (hauteur), angle horizontal°, angle vertical°, distance m, x facultatif] en coordonnées Blender de la machine
 // version des fichiers 3D : ajoutée à leur adresse (…glb?v=67) pour que les navigateurs prennent tout de suite la nouvelle version
 // (GitHub les garde 10 min en cache). Mise à jour automatiquement par maj-version.ps1, en même temps que sw.js.
-const APP_VER = 'v116';
+const APP_VER = 'v117';
 const M3D_LIST=[
  // Redwave 1500 CXF 3W II (RW1405 / RW1406, Reims) : modèle refait d'après le plan coté 01-0000186_04 et la description technique CXF/CX
  {id:'redwave', file:'modeles3d/redwave.glb', col:'#d7261e', name:'Redwave 1500 CXF', orbit:'35deg 62deg auto',
@@ -4940,7 +4945,12 @@ async function sharedSync(){
     const r=await fetch('donnees.json',{cache:'no-store'}); if(!r.ok) return false;
     const txt=await r.text(), h=shHash(txt);
     if(localStorage.getItem(SH_HASH)===h) return false;
-    const d=JSON.parse(txt); if(!d||d.app!=='sibelco-tutos'||!d.data||typeof d.data!=='object') return false;
+    let d=JSON.parse(txt);
+    if(d&&d.enc){                                   // fichier chiffré : il faut la clé du site sur cet appareil
+      const key=siteKey(); if(!key){ SITE_LOCK='nokey'; return false; }
+      try{ d=JSON.parse(await siteDecrypt(d,key)); SITE_LOCK=''; }catch(e){ SITE_LOCK='bad'; return false; }
+    }
+    if(!d||d.app!=='sibelco-tutos'||!d.data||typeof d.data!=='object') return false;
     let prev={}; try{ prev=JSON.parse(localStorage.getItem(SH_IDS))||{}; }catch(e){}
     let prevH=null; try{ prevH=JSON.parse(localStorage.getItem(SH_PREV)); }catch(e){}
     const now={}, del=lsArr(TDKEY), writes={}, st={upd:0,kept:0,copies:[]};
@@ -5028,13 +5038,17 @@ function showSyncMsg(){
   b.innerHTML=`<span>${esc(m)}</span><button class="primary small">OK</button>`;
   b.querySelector('button').onclick=()=>b.remove(); document.body.appendChild(b);
 }
-function siteExport(){
+async function siteExport(){
   const data={}; [...SH_ARR,...SH_OBJ].forEach(k=>{ try{ const v=localStorage.getItem(k); if(v!==null) data[k]=v; }catch(e){} });
   const txt=JSON.stringify({app:'sibelco-tutos',version:2,date:new Date().toISOString(),data},null,1);
-  try{ localStorage.setItem(SH_HASH,shHash(txt)); }catch(e){}      // cet appareil a déjà ce contenu : pas de re-fusion de son propre fichier
+  // CHIFFREMENT : avec une clé du site (Paramètres > Sécurité des données), le fichier public n'est lisible qu'avec cette clé
+  const key=siteKey(); let out=txt;
+  if(key){ try{ out=await siteEncrypt(txt,key); }catch(e){ toast(L('Chiffrement impossible : ouvrez l’appli en https://','Encryption failed: open the app over https://')); return; } }
+  else if(!confirm(L('Aucune clé du site : donnees.json sera lisible par tout le monde sur Internet (annuaire, tutos…). Exporter quand même ?\n\nConseil : définissez d’abord une clé dans Paramètres > Sécurité des données.','No site key: donnees.json will be readable by anyone on the Internet (directory, tutorials…). Export anyway?\n\nTip: first set a key in Settings > Data security.'))) return;
+  try{ localStorage.setItem(SH_HASH,shHash(out)); }catch(e){}      // cet appareil a déjà ce contenu : pas de re-fusion de son propre fichier
   try{ localStorage.setItem(SH_PREV,JSON.stringify(shPrevOf(data))); localStorage.setItem(SH_IDS,JSON.stringify(Object.assign((()=>{ try{ return JSON.parse(localStorage.getItem(SH_IDS))||{}; }catch(e){ return {}; } })(),shIdsOf(data)))); }catch(e){}   // ce contenu devient la « version d'avant » des prochaines fusions
   try{ localStorage.setItem(LAST_EXPORT,String(Date.now())); }catch(e){}
-  return saveJsonFile('donnees.json',txt,L('donnees.json enregistré : remplacez celui du dossier du projet, puis git add / commit / push.','donnees.json saved: replace the one in the project folder, then git add / commit / push.'));
+  return saveJsonFile('donnees.json',out,(key?L('Fichier chiffré. ','Encrypted file. '):'')+L('donnees.json enregistré : remplacez celui du dossier du projet, puis git add / commit / push.','donnees.json saved: replace the one in the project folder, then git add / commit / push.'));
 }
 async function safeBoot(){
   let restored=false;
@@ -5752,4 +5766,83 @@ async function mvCapture(copy){
   if (row && !row.querySelector('.mvppt')) row.insertAdjacentHTML('beforeend',
     `<button class="mvppt" onclick="mvCapture(false)" title="${esc(L('Enregistre la vue affichée en PNG haute définition sur fond transparent','Saves the current view as a high-definition PNG on a transparent background'))}">${L('Image pour PowerPoint','Picture for PowerPoint')}</button>` +
     `<button class="mvppt" onclick="mvCapture(true)" title="${esc(L('Copie la vue : Ctrl + V dans PowerPoint','Copies the view: Ctrl + V in PowerPoint'))}">${L('Copier l’image','Copy picture')}</button>`);
+  return x; }; })();
+
+/* ============================================================================
+ SÉCURITÉ DES DONNÉES
+ 1) donnees.json CHIFFRÉ : le fichier publié sur GitHub est public. Avec une « clé du site » (Paramètres > Sécurité des données),
+    « Exporter pour le site » le chiffre en AES-256-GCM (clé tirée de la phrase par PBKDF2-SHA256, 310 000 itérations, sel et IV
+    aléatoires). Sans la clé, le fichier n'est qu'une suite de caractères illisible. Chaque appareil saisit la clé UNE fois ;
+    elle reste sur l'appareil et n'est jamais envoyée nulle part.
+ 2) Session : déconnexion automatique après 30 min sans activité, et au lancement si l'appli n'a pas servi depuis 8 h.
+ 3) Démarrage : rien n'est affiché tant que la connexion n'est pas vérifiée (classe « boot » posée par index.html).
+============================================================================ */
+let SITE_LOCK = '';                           // '' | 'nokey' (fichier chiffré, pas de clé ici) | 'bad' (mauvaise clé)
+const SKEY_SITE = 'sibelco_site_key';
+function siteKey(){ try { return localStorage.getItem(SKEY_SITE) || ''; } catch (e) { return ''; } }
+const b64e = u8 => { let s = ''; u8.forEach(c => s += String.fromCharCode(c)); return btoa(s); };
+const b64d = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function siteAesKey(pass, salt, it){
+  const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: it }, k, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function siteEncrypt(txt, pass){
+  const salt = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12)), it = 310000;
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await siteAesKey(pass, salt, it), new TextEncoder().encode(txt));
+  return JSON.stringify({ app: 'sibelco-tutos', enc: 'AES-256-GCM', kdf: 'PBKDF2-SHA256', it, salt: b64e(salt), iv: b64e(iv), date: new Date().toISOString().slice(0, 10), data: b64e(new Uint8Array(ct)) });
+}
+async function siteDecrypt(d, pass){
+  const key = await siteAesKey(pass, b64d(d.salt), +d.it || 310000);
+  return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64d(d.iv) }, key, b64d(d.data)));
+}
+function siteKeySave(){
+  const v = ($('secKey') || {}).value || '';
+  if (v.length < 10) return toast(L('La clé doit faire au moins 10 caractères','The key must be at least 10 characters'));
+  try { localStorage.setItem(SKEY_SITE, v); localStorage.removeItem(SH_HASH); } catch (e) {}
+  toast(L('Clé enregistrée sur cet appareil','Key saved on this device'));
+  setTimeout(() => location.reload(), 700);            // relit donnees.json avec la clé
+}
+function siteKeyForget(){
+  if (!confirm(L('Retirer la clé de cet appareil ? Il ne pourra plus lire les données partagées chiffrées.','Remove the key from this device? It will no longer read the encrypted shared data.'))) return;
+  try { localStorage.removeItem(SKEY_SITE); } catch (e) {} renderSettings();
+}
+function secPanel(){
+  const k = siteKey(), adm = isAdmin();
+  const etat = SITE_LOCK === 'nokey' ? `<div class="box danger">${L('Les données du site sont chiffrées : saisissez la clé du site (demandez-la à votre référent ou à l’administrateur).','The site data is encrypted: enter the site key (ask your referent or the administrator).')}</div>`
+    : SITE_LOCK === 'bad' ? `<div class="box danger">${L('La clé enregistrée ne correspond pas au fichier du site : vérifiez-la.','The saved key does not match the site file: check it.')}</div>`
+    : k ? `<p class="meta">${L('Une clé est enregistrée sur cet appareil : le fichier partagé est lu et','A key is saved on this device: the shared file is read and')} ${adm ? L('exporté chiffré.','exported encrypted.') : L('déchiffré ici.','decrypted here.')}</p>`
+    : `<p class="meta">${L('Aucune clé : le fichier donnees.json publié sur GitHub est lisible par tout le monde (annuaire, tutos, fiches).','No key: the donnees.json file published on GitHub is readable by anyone (directory, tutorials, sheets).')}</p>`;
+  return `<div class="panel" id="secpanel"><h3 style="margin-top:0">${L('Sécurité des données','Data security')}</h3>
+    <p>${L('Le fichier partagé donnees.json est public sur GitHub. Avec une <b>clé du site</b>, il est <b>chiffré</b> (AES-256) : sans la clé, personne ne peut lire l’annuaire, les tutos ni les fiches.','The shared donnees.json file is public on GitHub. With a <b>site key</b> it is <b>encrypted</b> (AES-256): without the key nobody can read the directory, tutorials or sheets.')}</p>
+    ${etat}
+    <label for="secKey">${L('Clé du site (10 caractères minimum, la même sur tous les appareils)','Site key (at least 10 characters, the same on every device)')}</label>
+    <input id="secKey" type="password" autocomplete="off" value="${esc(k)}" placeholder="${esc(L('ex. une phrase que seule l’équipe connaît','e.g. a sentence only the team knows'))}">
+    <div class="row" style="gap:6px;margin-top:8px"><button class="primary" onclick="siteKeySave()">${L('Enregistrer la clé sur cet appareil','Save the key on this device')}</button>${k ? `<button class="danger" onclick="siteKeyForget()">${L('Retirer la clé','Remove the key')}</button>` : ''}</div>
+    <p class="meta">${L('Ne donnez la clé que de vive voix ou par Teams, jamais dans un tuto ni sur GitHub. Si elle est perdue : choisissez-en une nouvelle, réexportez donnees.json et donnez-la à tous.','Only give the key in person or via Teams, never in a tutorial or on GitHub. If it is lost: choose a new one, re-export donnees.json and give it to everyone.')}</p>
+    <p class="meta">${L('Autres protections : mots de passe de 8 caractères minimum protégés par PBKDF2 (310 000 itérations), blocage progressif après 3 erreurs (jusqu’à 15 min), déconnexion automatique après 30 min sans activité.','Other protections: passwords of at least 8 characters protected by PBKDF2 (310,000 iterations), progressive lock after 3 errors (up to 15 min), automatic logout after 30 min of inactivity.')}</p></div>`;
+}
+(function(){ const r = renderSettings; renderSettings = function(){ const x = r.apply(this, arguments);
+  const a = $('apppanel') || $('safepanel'); const h = secPanel();
+  if (a) a.insertAdjacentHTML('beforebegin', h); else $('app').insertAdjacentHTML('beforeend', h);
+  return x; }; })();
+
+// --- session : expiration et inactivité ---
+const SESS_T = 'sibelco_session_t', IDLE_MAX = 30 * 60000, SESS_MAX = 8 * 3600000;
+let lastAct = Date.now();
+function sessTouch(){ lastAct = Date.now(); try { if (localStorage.getItem(SESS)) localStorage.setItem(SESS_T, String(lastAct)); } catch (e) {} }
+['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(ev => window.addEventListener(ev, () => { if (Date.now() - lastAct > 30000) sessTouch(); else lastAct = Date.now(); }, { passive: true, capture: true }));
+setInterval(() => {
+  if (document.body.classList.contains('nolog') || !settings || !settings.id) return;
+  if (Date.now() - lastAct > IDLE_MAX) { logout(); toast(L('Déconnecté après 30 min sans activité','Logged out after 30 min of inactivity')); }
+}, 60000);
+(function(){ const b = boot; boot = async function(){
+  try { const t = +localStorage.getItem(SESS_T) || 0;
+    if (localStorage.getItem(SESS) && t && Date.now() - t > SESS_MAX) localStorage.removeItem(SESS); } catch (e) {}
+  return b.apply(this, arguments); }; })();
+
+// --- démarrage : on montre l'appli seulement quand l'écran de connexion ou l'accueil est prêt ---
+function bootDone(){ document.documentElement.classList.remove('boot'); }
+(function(){ const a = authShell; authShell = function(){ const x = a.apply(this, arguments); bootDone(); return x; }; })();
+(function(){ const e = window.enter; window.enter = function(){ sessTouch(); const x = e.apply(this, arguments); bootDone();
+  if (SITE_LOCK) setTimeout(() => toast(SITE_LOCK === 'bad' ? L('Clé du site incorrecte : Paramètres > Sécurité des données','Wrong site key: Settings > Data security') : L('Données du site chiffrées : saisissez la clé dans Paramètres > Sécurité des données','Site data is encrypted: enter the key in Settings > Data security')), 900);
   return x; }; })();

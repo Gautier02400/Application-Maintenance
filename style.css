@@ -948,3 +948,7 @@ a.btn.teams{background:#4b53bc;color:#fff;border-color:#4b53bc;padding:8px 14px;
 .cropring{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 999px rgba(0,0,0,.5);border:2px solid rgba(255,255,255,.9);pointer-events:none}
 /* --- Capture des vues 3D pour PowerPoint --- */
 .mvshot{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:rgba(10,18,30,.85);color:#fff;font-size:1.1rem}
+/* --- Œil du mot de passe : toujours dans le champ (le « bouton enfoncé » général le décalait hors du cadre) --- */
+.pwwrap .pweye,.pwwrap .pweye:active,.pwwrap .pweye:hover{top:3px!important;bottom:3px!important;right:3px!important;height:auto!important;min-height:0!important;min-width:40px;
+  transform:none!important;margin:0!important;border-radius:8px;display:grid;place-items:center}
+.pwwrap input{padding-right:48px!important}
