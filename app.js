@@ -1598,7 +1598,18 @@ function logout(){
  Mot de passe oublié par l'administrateur : un autre administrateur peut le réinitialiser (Paramètres > Travailleurs) ; sinon,
  restaurer une sauvegarde complète (.json) ou vider les données du site dans le navigateur (on repart de « Première utilisation »).
 */
+/* COMPTE ADMINISTRATEUR DU SITE (identifiant « admin ») : le MÊME sur tous les appareils, mot de passe fixe.
+   Il est créé (ou remis à l'identique) à chaque démarrage : il marche donc tout de suite sur un nouveau PC.
+   Seule l'EMPREINTE PBKDF2 (310 000 itérations) est écrite ici ; le mot de passe lui-même (12 caractères aléatoires)
+   n'est écrit nulle part dans le code. Pour en changer : calculer une nouvelle empreinte et remplacer « pw » (et le « salt »). */
+const SITE_ADMIN={id:'admin',name:'Administrateur du site',cls:4,salt:'sibelco-admin-site-v1',pw:'p3$7c228a4dc2b46e10111548ae57dde516100dbf93fac75f15fdab50894926b0fd'};
+function ensureSiteAdmin(){
+  let u=users.find(x=>x.id===SITE_ADMIN.id);
+  if(!u){ u={id:SITE_ADMIN.id,name:SITE_ADMIN.name,chosen:true,trained:Date.now(),theme:'auto'}; users.push(u); }
+  if(u.pw!==SITE_ADMIN.pw||u.cls!==4||u.mustChange){ Object.assign(u,{cls:4,salt:SITE_ADMIN.salt,pw:SITE_ADMIN.pw,mustChange:false,fixe:true}); saveUsers(); }
+}
 function migrateAdmin(){
+  ensureSiteAdmin();
   if(!users.length||users.some(u=>u.cls>=4)) return;
   const top=users.slice().sort((a,b)=>(b.cls||0)-(a.cls||0))[0]; top.cls=4; saveUsers();
 }
