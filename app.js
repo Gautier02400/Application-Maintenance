@@ -61,7 +61,7 @@ const I18N = {
   confirm_del:'Supprimer définitivement ce tutoriel ?',
   export_started:'Export lancé', imported:n=>n+' tutoriel(s) importé(s)', invalid:'Fichier invalide',
   storage_full:'Stockage plein ou indisponible : pensez à exporter en JSON',
-  footer:'Projet réalisé par Lecertisseur Gautier, Coordinateur Tri Optiques · Sibelco Reims',
+  footer:'Projet réalisé en 2026 par Lecertisseur Gautier, alternant Coordinateur Tri Optique · Sibelco Reims',
   unspecified:'Non précisée', locked_tag:'Verrouillé',
   nav_home:'Accueil', nav_tutos:'Tutos maintenance', nav_cons:'Fiches constructeur', nav_cons2:'Pièces consommables', nav_pres:'Fiches présentation', nav_set:'Paramètres', nav_jeux:'Jeux', nav_flow:'Flowsheet',nav_conv:'Convertisseur',nav_gloss:'Mots-clés / Définitions', nav_profil:'Mon profil', nav_equipe:'Équipe / organigramme', items:'élément(s)',
   welcome:'Bienvenue', your_class:'Votre classe :', ask_level:'Quel est votre niveau sur les trieurs optiques ?',
@@ -101,7 +101,7 @@ const I18N = {
   confirm_del:'Permanently delete this tutorial?',
   export_started:'Export started', imported:n=>n+' tutorial(s) imported', invalid:'Invalid file',
   storage_full:'Storage full or unavailable: please export to JSON',
-  footer:'Project by Lecertisseur Gautier, Optical Sorting Coordinator · Sibelco Reims',
+  footer:'Project created in 2026 by Lecertisseur Gautier, work-study Optical Sorting Coordinator · Sibelco Reims',
   unspecified:'Not specified', locked_tag:'Locked',
   nav_home:'Home', nav_tutos:'Maintenance tutorials', nav_cons:'Manufacturer sheets', nav_cons2:'Consumable parts', nav_pres:'Presentation sheets', nav_set:'Settings', nav_jeux:'Games', nav_flow:'Flowsheet',nav_conv:'Converter',nav_gloss:'Keywords / Definitions', nav_profil:'My profile', nav_equipe:'Team / org chart', items:'item(s)',
   welcome:'Welcome', your_class:'Your class:', ask_level:'What is your level on optical sorters?',
@@ -354,7 +354,7 @@ let tutos = load(); if(!tutos.some(t=>t.id==='tobl')) tutos.unshift(JSON.parse(J
 function askOk(msg){
   return new Promise(ok=>{
     const o=document.createElement('div');
-    o.style.cssText='position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:16px';
+    o.style.cssText='position:fixed;inset:0;z-index:20000;background:rgba(0,0,0,.5);display:grid;place-items:center;padding:16px';
     o.innerHTML='<div role="dialog" aria-modal="true" style="background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:14px;max-width:440px;width:100%;padding:18px;box-shadow:0 12px 40px rgba(0,0,0,.35)"><p style="margin:0 0 14px;white-space:pre-line">'+esc(msg)+'</p><div style="display:flex;justify-content:flex-end;gap:8px"><button data-r="0">'+L('Annuler','Cancel')+'</button><button class="primary" data-r="1">OK</button></div></div>';
     const end=v=>{ o.remove(); document.removeEventListener('keydown',kd); ok(v); };
     const kd=e=>{ if(e.key==='Escape') end(false); };
@@ -410,6 +410,7 @@ function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show');
 function applyStatic(){
   document.documentElement.lang=lang; buildNav();
   document.querySelectorAll('[data-i18n]').forEach(e=>{ e.textContent=T(e.dataset.i18n); });
+  document.querySelectorAll('[data-sf-fr]').forEach(e=>{ e.textContent=lang==='en'?e.dataset.sfEn:e.dataset.sfFr; });   // pied de page (index.html)
   document.querySelectorAll('[data-i18n-ph]').forEach(e=>{ e.placeholder=T(e.dataset.i18nPh); });
   $('bFr').classList.toggle('on',lang==='fr');
   $('bEn').classList.toggle('on',lang==='en');
@@ -466,7 +467,7 @@ function renderList(){
   $('app').innerHTML = `
     <div class="chips">${chips}</div>
     ${list.length?`<div class="grid">${list.map(cardHTML).join('')}</div>`:`<div class="empty">${T('none_found')}</div>`}
-    <p class="disclaimer">${esc(T('footer'))}</p>`;
+    `;
   window.scrollTo(0,0);
 }
 /*
@@ -633,7 +634,7 @@ function printHTML(t){
   const S=t.steps||[];
   return `<div class="pinfo"><b>${esc(t.title)}</b><br>${esc(machineL(t.machine))} · ${esc(t.duration)} ${T('min')} · ${esc(tVersion(t))}</div>
     ${safetyHTML(t)}
-    ${S.map((s,i)=>`<div class="step pstep"><div class="pbox"></div><div class="num">${i+1}</div><div class="body"><div class="txt">${esc(s.text).replace(/\n/g,'<br>')}</div>${s.warn?`<div class="box danger">${esc(s.warn)}</div>`:''}${s.check?`<div class="box ok">${L('Contrôle','Check')} : ${esc(s.check)}</div>`:''}${s.img?`<img src="${imgUrl(s.img)}" alt="">`:''}</div></div>`).join('')}
+    ${S.map((s,i)=>`<div class="step pstep"><div class="pbox"></div><div class="num">${i+1}</div><div class="body"><div class="txt">${esc(s.text).replace(/\n/g,'<br>')}</div>${s.warn?`<div class="box danger">${esc(s.warn)}</div>`:''}${s.check?`<div class="box ok">${L('Contrôle','Check')} : ${esc(s.check)}</div>`:''}${(s.q&&s.opts&&s.opts.length)?`<div class="pq"><b>${L('Question','Question')} :</b> ${esc(s.q)}<div class="pqo">${s.opts.map(o=>`<span><i></i>${esc(o)}</span>`).join('')}</div></div>`:''}${s.img?`<img src="${imgUrl(s.img)}" alt="">`:''}</div></div>`).join('')}
     <table class="psign"><tr><td>${L('Réalisé par','Done by')}</td><td>${L('Date','Date')}</td><td>${L('Remise en service par','Restarted by')}</td><td>${L('Signature','Signature')}</td></tr><tr><td></td><td></td><td></td><td></td></tr></table>
     <p class="meta">${L('Remarques','Remarks')} :</p><div class="plines"></div>`;
 }
@@ -1334,7 +1335,7 @@ function renderCustom(id,keep){
      <div class="row" style="margin-top:10px;gap:8px;flex-wrap:wrap"><button class="small" onclick="lbEdit('cn_${id}')">${L('Renommer l’onglet','Rename the tab')}</button><button class="small danger" onclick="custDel('${id}')">${L('Supprimer l’onglet','Delete the tab')}</button></div>
      <p class="meta" style="margin:8px 0 0">${L('Chaque case se déplace (▲ ▼), change de largeur et se modifie (✎). La photo de l’onglet sur l’accueil se règle avec « Photo » / « Cadrer » sous sa tuile.','Each box can be moved (▲ ▼), resized and edited (✎). The tab’s picture on the home page is set with “Photo” / “Frame” under its tile.')}</p></div>`:'')+
    (bl.length?`<div class="cgrid">${bl.map((b,i)=>cbHTML(id,b,i,bl.length,ed)).join('')}</div>`:`<div class="empty">${canEditTutos()?L('Onglet vide. Cliquez sur « Modifier » puis ajoutez des cases.','Empty tab. Click “Edit”, then add boxes.'):L('Cet onglet est vide pour le moment.','This tab is empty for now.')}</div>`)+
-   `<p class="disclaimer">${esc(T('footer'))}</p>`;
+   ``;
   window.scrollTo(0,keep?y:0);
 }
 function cbHTML(tid,b,i,n,ed){
@@ -1453,7 +1454,7 @@ function renderHome(){
    <div class="panel gsearch"><input id="gq" type="search" autocomplete="off" placeholder="${esc(L('Rechercher partout : tuto, fiche, mot-clé…','Search everywhere: tutorial, sheet, keyword…'))}" oninput="gSearch(this.value)" aria-label="${esc(L('Recherche globale','Global search'))}"><div id="gres" class="gres" role="list"></div></div>
    ${progHTML(true)}
    <div class="tiles">${navList().filter(n=>(NAV.slice(1,8).some(m=>m[0]===n[0])||isCust(n[0]))).map(([k,i,l])=>tileHTML(k,l)).join('')}</div>
-   <p class="disclaimer">${esc(T('footer'))}</p>`;
+   `;
   window.scrollTo(0,0);
 }
 function chooseCls(i){ if(i>=1&&!confirm(T('confirm_cls'))) return; settings.cls=i; settings.pct=0; settings.chosen=true; saveSettings(); renderHome(); }
@@ -1669,8 +1670,13 @@ const flTr=(s,m)=>(lang==='en'&&s&&m[s])||s||'';
 /* infos d'un équipement = données du plan (traduites selon la langue) + corrections saisies dans l'appli */
 function flInfo(tag){
   const e=flEq(tag)||{tag}, o=((FL.ov[FL.site]||{})[tag])||{};
-  const f=flFiche(tag);
-  return {tag, name:o.name||e.name||tag, kind:(lang==='en'&&e.kind_en)||flTr(e.kind,FL_EN_KIND), model:e.model||'', desc:o.desc||(lang==='en'&&e.desc_en)||flTr(e.desc,FL_EN_DESC), photo:o.photo||e.photo||(f&&f.cover)||'', fiche:f, linked:!!f};
+  const f=flFiche(tag), mx=flMx(tag);
+  return {tag, name:o.name||e.name||tag, kind:(lang==='en'&&e.kind_en)||flTr(e.kind,FL_EN_KIND), model:(mx&&[mx.brand,mx.model].filter(Boolean).join(' · '))||e.model||'', desc:o.desc||(lang==='en'&&e.desc_en)||flTr(e.desc,FL_EN_DESC), photo:o.photo||(mx&&mx.photo)||e.photo||(f&&f.cover)||'', fiche:f, linked:!!f, mx};
+}
+/* machine de la rubrique « Machines » (machines.js) qui correspond au repère : « RDW 116 », « MOG 91 », « BINDER 76 », « CL4 »…
+   Le flowsheet ouvre alors la page de la machine (infos à jour, tutos et fiches de CETTE machine, vue 3D) au lieu d'une simple fiche. */
+function flMx(tag){ try{ return typeof mxInfo==='function'?mxInfo(tag):null; }catch(e){ return null; } }
+function flMach(tag){ const m=flMx(tag); if(!m) return; flTipHide(); renderMachine(m.k);
 }
 /* fiche constructeur liée : choisie à la main, sinon trouvée automatiquement si le titre/machine de la fiche contient le repère (ex. "CL4") */
 function flFiche(tag){
@@ -1717,11 +1723,13 @@ function renderFlow(id){
     flBuildHot();
     flDlFill();
     flBind(box); flFit();
+    // venu d'une page machine (« Voir sur le flowsheet du site ») : zoom et clignotement sur cette machine
+    if(window.FL_GOTO){ const k=window.FL_GOTO; window.FL_GOTO=null; const eq=(data.equipment||[]).find(q=>{ const m=flMx(q.tag); return m&&m.k===k; }); if(eq) setTimeout(()=>flFind(eq.tag),60); }
   }).catch(()=>{ const b=$('flBox'); if(b) b.innerHTML=`<div class="box danger" style="margin:12px">${L('Flowsheet introuvable (fichiers du dossier « flowsheets/ » manquants).','Flowsheet not found (missing files in the "flowsheets/" folder, ).')}</div>`; });
   window.scrollTo(0,0);
 }
 /* les zones qui ont une fiche liée sont repérées (liseré vert quand "Voir les zones" est actif) */
-function flMarkLinks(){ document.querySelectorAll('#flHot .fh').forEach(r=>r.classList.toggle('ln',!!flFiche(r.dataset.tag))); }
+function flMarkLinks(){ document.querySelectorAll('#flHot .fh').forEach(r=>r.classList.toggle('ln',!!(flMx(r.dataset.tag)||flFiche(r.dataset.tag)))); }
 /* ---- panneau « Modifier » (administrateur uniquement) : tout est regroupé ici ---- */
 function flAdmHTML(){
   const s=FLOW_SITES.find(x=>x.id===FL.site)||{name:'',id:''};
@@ -1855,10 +1863,10 @@ function flTipHTML(tag){
   const ph=i.photo?`<img src="${imgUrl(i.photo)}" alt="">`:`<div class="flph">${icoSVG('flowsheet')}<span>${L('Photo à ajouter','Photo to add')}</span></div>`;
   return `${ph}<div class="flt"><b>${esc(i.tag)}</b>${i.name!==i.tag?` · ${esc(i.name)}`:''}<div class="meta">${esc(i.kind)}${i.model?' · '+esc(i.model):''}</div>
    <p>${esc(i.desc)}</p>
-   <div class="flgo ${i.linked?'ok':''}">${FL.edit?L('Clic : modifier les infos','Click: edit info'):i.linked?L('Clic : ouvrir la fiche constructeur → ','Click: open manufacturer sheet → ')+esc(i.fiche.title):L('Aucune fiche constructeur liée','No manufacturer sheet linked')}</div></div>`;
+   <div class="flgo ${i.mx||i.linked?'ok':''}">${FL.edit?L('Clic : modifier les infos','Click: edit info'):i.mx?L('Clic : ouvrir la machine ','Click: open machine ')+esc(i.mx.label)+L(' (infos, tutos et fiches, 3D)',' (info, tutorials and sheets, 3D)'):i.linked?L('Clic : ouvrir la fiche constructeur → ','Click: open manufacturer sheet → ')+esc(i.fiche.title):L('Aucune fiche constructeur liée','No manufacturer sheet linked')}</div></div>`;
 }
 function flTipShow(tag,px,py,pinned){
-  const t=$('flTip'),box=$('flBox'); if(!t) return; t.innerHTML=flTipHTML(tag)+(pinned?`<div class="row" style="padding:0 10px 10px;gap:6px">${(flInfo(tag).linked&&!FL.edit)?`<button class="primary" onclick="flOpen('${tag}')">${L('Ouvrir la fiche','Open sheet')}</button>`:''}${canEditFiche('constructeur')?`<button onclick="flEditor('${tag}')">${L('Modifier','Edit')}</button>`:''}${isAdmin()&&FL.pinK?`<button class="danger" title="${esc(L('Supprimer cette case','Delete this zone'))}" onclick="flTipDelZone()">× ${L('Supprimer la case','Delete zone')}</button>`:`<button onclick="flTipHide()">×</button>`}</div>`:'');
+  const t=$('flTip'),box=$('flBox'); if(!t) return; t.innerHTML=flTipHTML(tag)+(pinned?`<div class="row" style="padding:0 10px 10px;gap:6px">${(flMx(tag)&&!FL.edit)?`<button class="primary" onclick="flMach('${tag}')">${L('Ouvrir la machine','Open machine')}</button>`:''}${(flInfo(tag).linked&&!FL.edit)?`<button class="${flMx(tag)?'':'primary'}" onclick="flOpen('${tag}')">${L('Ouvrir la fiche','Open sheet')}</button>`:''}${canEditFiche('constructeur')?`<button onclick="flEditor('${tag}')">${L('Modifier','Edit')}</button>`:''}${isAdmin()&&FL.pinK?`<button class="danger" title="${esc(L('Supprimer cette case','Delete this zone'))}" onclick="flTipDelZone()">× ${L('Supprimer la case','Delete zone')}</button>`:`<button onclick="flTipHide()">×</button>`}</div>`:'');
   t.hidden=false; t.classList.toggle('pin',!!pinned);
   const bw=box.clientWidth,bh=box.clientHeight,tw=t.offsetWidth,th=t.offsetHeight;
   let x=px+16,y=py+16; if(x+tw>bw-6) x=px-tw-16; if(y+th>bh-6) y=py-th-16; t.style.left=Math.max(6,x)+'px'; t.style.top=Math.max(6,y)+'px';
@@ -1887,7 +1895,7 @@ function flBind(box){
       const el=document.elementFromPoint(e.clientX,e.clientY), h=el&&el.closest&&el.closest('.fh');
       if(h){ const tag=h.dataset.tag; FL.pinK=h.dataset.k;
         if(FL.edit) flEditor(tag);
-        else if(e.pointerType==='mouse'){ if(flInfo(tag).linked&&!canEditFiche('constructeur')) flOpen(tag); else { FL.pin=tag; flTipShow(tag,e.clientX-box.getBoundingClientRect().left,e.clientY-box.getBoundingClientRect().top,true); } }
+        else if(e.pointerType==='mouse'){ if(flMx(tag)&&!canEditFiche('constructeur')) flMach(tag); else if(flInfo(tag).linked&&!canEditFiche('constructeur')) flOpen(tag); else { FL.pin=tag; flTipShow(tag,e.clientX-box.getBoundingClientRect().left,e.clientY-box.getBoundingClientRect().top,true); } }
         else { const r=box.getBoundingClientRect(); FL.pin=tag; flTipShow(tag,Math.max(10,e.clientX-r.left-60),Math.max(10,e.clientY-r.top-20),true); }
       } else flTipHide();
     }
@@ -2431,10 +2439,10 @@ function glRender(){
   if(!l.length){ b.innerHTML=`<div class="box">${glItems().length?L('Aucun mot ne correspond à la recherche.','No word matches your search.'):L('Aucun mot pour le moment.','No word yet.')}</div>`; return; }
   if(GL.mode==='cards'){
     b.innerHTML=`<div class="glgrid">`+l.map(g=>`<div class="glf" tabindex="0" role="button" aria-label="${esc(glW(g))}" onclick="this.classList.toggle('flip')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.classList.toggle('flip')}"><div class="glfi">
-      <div class="glfa">${g.img?`<img class="glimg" src="${imgUrl(g.img)}" alt="" loading="lazy">`:''}<b class="glword">${esc(glW(g))}</b><span class="glhint">${L('Toucher pour voir la définition','Tap to see the definition')}</span></div>
+      <div class="glfa"><b class="glword">${esc(glW(g))}</b>${g.img?`<img class="glimg" src="${imgUrl(g.img)}" alt="" loading="lazy">`:''}<span class="glhint">${L('Toucher pour voir la définition','Tap to see the definition')}</span></div>
       <div class="glfb"><div class="glbk"><h4>${esc(glW(g))}</h4><p>${esc(glD(g)).replace(/\n/g,'<br>')}</p></div>${canEditTutos()?`<button class="small noprint" onclick="event.stopPropagation();glEdit('${g.id}')">${L('Modifier','Edit')}</button>`:''}</div></div></div>`).join('')+`</div>`;
   } else {
-    b.innerHTML=`<div class="gllist">`+l.map(g=>`<div class="glrow"><div class="glw">${g.img?`<img class="glimg sm" src="${imgUrl(g.img)}" alt="" loading="lazy">`:''}${esc(glW(g))}</div><div class="gld ${GL.blur&&!GL.rev[g.id]?'blur':''}" onclick="glRev('${g.id}',this)">${esc(glD(g)).replace(/\n/g,'<br>')}</div>${ed?`<button class="small noprint" onclick="glEdit('${g.id}')" title="${esc(L('Modifier','Edit'))}">${L('Modifier','Edit')}</button>`:'<span></span>'}</div>`).join('')+`</div>`;
+    b.innerHTML=`<div class="gllist">`+l.map(g=>`<div class="glrow"><div class="glw"><span class="glwt">${esc(glW(g))}</span>${g.img?`<img class="glimg sm" src="${imgUrl(g.img)}" alt="" loading="lazy">`:''}</div><div class="gld ${GL.blur&&!GL.rev[g.id]?'blur':''}" onclick="glRev('${g.id}',this)">${esc(glD(g)).replace(/\n/g,'<br>')}</div>${ed?`<button class="small noprint" onclick="glEdit('${g.id}')" title="${esc(L('Modifier','Edit'))}">${L('Modifier','Edit')}</button>`:'<span></span>'}</div>`).join('')+`</div>`;
   }
 }
 
@@ -2488,11 +2496,18 @@ function glEvalStart(){
   });
   GL.mode='eval'; GL.ev={qs,i:0,ok:0,ans:null,miss:[],done:false,score:0,reward:''}; glRender(); window.scrollTo(0,0);
 }
-function glAnswer(id){ const e=GL.ev; if(!e||e.ans) return; const q=e.qs[e.i]; e.ans=id; if(id===q.id) e.ok++; else e.miss.push(q.id); glEvalRender(); }
+/* Évaluation : en répondant ou en passant à la question suivante, la page NE remonte PLUS en haut.
+   On garde la position ; si le haut de la question est caché (au-dessus de l'écran), on le ramène juste sous la barre du haut. */
+function glKeep(fn){
+  const y=window.scrollY; fn(); window.scrollTo({top:y,behavior:'instant'});
+  const g=document.querySelector('.gle'); if(!g) return; const hd=document.querySelector('header'), off=(hd?hd.getBoundingClientRect().bottom:0)+8, t=g.getBoundingClientRect().top;
+  if(t<off) window.scrollTo({top:window.scrollY+t-off,behavior:'smooth'});
+}
+function glAnswer(id){ const e=GL.ev; if(!e||e.ans) return; const q=e.qs[e.i]; e.ans=id; if(id===q.id) e.ok++; else e.miss.push(q.id); glKeep(glEvalRender); }
 function glNext(){
   const e=GL.ev; if(!e) return; e.ans=null; e.i++;
   if(e.i>=e.qs.length){ e.score=Math.round(e.ok/e.qs.length*100); e.reward=glEvalReward(e.score); e.done=true; }
-  glEvalRender(); window.scrollTo(0,0);
+  glKeep(glEvalRender);
 }
 /* gain de pourcentage vers la classe suivante (même mécanique que les tutos : à 100 % on passe à la classe suivante, le surplus est reporté) */
 function glEvalReward(score){
@@ -2900,7 +2915,7 @@ function renderFiches(type){
   state.section=type; state.view='fiches'; $('filters').classList.add('hidden'); buildNav();
   const l=fiches.filter(f=>f.type===type);
   $('app').innerHTML=`<div class="row" style="margin:12px 0;justify-content:space-between"><h2 style="margin:0">${esc(T(type==='constructeur'?'nav_cons':type==='consommables'?'nav_cons2':'nav_pres'))}</h2>${canEditFiche(type)?`<button class="primary" onclick="editFiche('','${type}')">${esc(T('add_fiche'))}</button>`:''}</div>`+
-   ((l.length||type==='presentation')?`<div class="grid">${type==='presentation'?m3Card()+m3dCards():''}${l.map(f=>`<div class="card tcard" onclick="openFiche('${f.id}')"><div class="cover c-${type}${frameAttrs(f.coverFit,f.coverPos,f.coverZoom).cls}" style="${frameAttrs(f.coverFit,f.coverPos,f.coverZoom).style}">${f.cover?`<img src="${imgUrl(f.cover)}" alt="" loading="lazy">`:icoSVG(type)}</div><h3>${esc(f.title)}</h3><div class="meta"><span>${esc(machineL(f.machine||'Non précisée'))}</span>${fFiles(f).length?`<span>${f.type==='constructeur'?fFiles(f).length+' PDF':(fileKind(f.file)==='ppt'?'PowerPoint':'PDF')}</span>`:''}</div></div>`).join('')}</div>`:`<div class="empty">${esc(T('no_fiche'))}</div>`)+`<p class="disclaimer">${esc(T('footer'))}</p>`;
+   ((l.length||type==='presentation')?`<div class="grid">${type==='presentation'?m3Card()+m3dCards():''}${l.map(f=>`<div class="card tcard" onclick="openFiche('${f.id}')"><div class="cover c-${type}${frameAttrs(f.coverFit,f.coverPos,f.coverZoom).cls}" style="${frameAttrs(f.coverFit,f.coverPos,f.coverZoom).style}">${f.cover?`<img src="${imgUrl(f.cover)}" alt="" loading="lazy">`:icoSVG(type)}</div><h3>${esc(f.title)}</h3><div class="meta"><span>${esc(machineL(f.machine||'Non précisée'))}</span>${fFiles(f).length?`<span>${f.type==='constructeur'?fFiles(f).length+' PDF':(fileKind(f.file)==='ppt'?'PowerPoint':'PDF')}</span>`:''}</div></div>`).join('')}</div>`:`<div class="empty">${esc(T('no_fiche'))}</div>`)+``;
   window.scrollTo(0,0);
 }
 /*
@@ -3052,7 +3067,7 @@ function renderSortGame(){
     <div id="gmsg" style="min-height:2.6em;margin:6px 0;font-size:.8rem;line-height:1.25"></div>
     <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px">${GBINS.map((b,i)=>`<button onclick="gSort(${i})" style="background:${b.col};color:#fff;border-color:${b.col};font-weight:700;padding:10px 2px;font-size:.85rem;touch-action:manipulation">${esc(L(b.fr,b.en))}<br><small style="opacity:.85">${i+1}</small></button>`).join('')}</div>
     <div style="text-align:center;margin-top:8px"><button id="gplay" class="primary" onclick="gameStart()" style="padding:8px 28px">${L('Jouer','Play')}</button></div>
-   </div></div><div id="glb"></div><p class="disclaimer">${esc(T('footer'))}</p>`;
+   </div></div><div id="glb"></div>`;
   gameInit(); gBoard(); window.scrollTo(0,0);
 }
 function gMsg(t,col){ const m=$('gmsg'); if(m){ m.textContent=t||''; m.style.color=col||'var(--text)'; } }
@@ -3319,14 +3334,14 @@ function renderGame(){
    <p class="meta" style="margin:0 0 6px">${L('Jouez pour réviser les bons gestes tout en vous amusant.','Play to revise good practice while having fun.')}</p>
    <div class="tiles gametiles">${GAMES.map(g=>`<div class="card tcard" onclick="${g.run}"><div class="cover c-${g.k}">${gImg(g.k)?`<img src="${imgUrl(gImg(g.k))}" alt="" loading="lazy">`:icoSVG(g.ico)}</div><h3>${esc(L(g.fr,g.en))}</h3><div class="meta" style="display:block">${esc(L(g.dfr,g.den))}</div><div class="meta"><span>${L('Record','Best')} : ${g.best()}</span></div>${canEditTutos()?`<div class="noprint" style="display:flex;gap:6px;margin-top:6px" onclick="event.stopPropagation()"><button class="small" onclick="gPickImg('${g.k}')"> Image</button>${gImg(g.k)?`<button class="small danger" onclick="gRmImg('${g.k}')">${L('Retirer','Remove')}</button>`:''}</div>`:''}</div>`).join('')}</div>
    ${canEditTutos()?`<input id="gimgIn" type="file" accept="image/*" class="hidden" onchange="gImgChosen(this)">`:''}
-   <p class="disclaimer">${esc(T('footer'))}</p>`;
+   `;
   window.scrollTo(0,0);
 }
 /* Cadre commun d’une page de jeu : bouton retour, titre, zone de jeu, classement */
 function gFrame(titleFr,titleEn,inner){
   state.section='jeux'; state.view='jeux'; $('filters').classList.add('hidden'); buildNav();
   $('app').innerHTML=`<div class="row noprint" style="margin:12px 0"><button onclick="renderGame()">${L('← Jeux','← Games')}</button></div>
-   <div class="panel"><h2 style="margin-top:0">${esc(T('nav_jeux'))} · ${L(titleFr,titleEn)}</h2>${inner}</div><div id="g2lb"></div><p class="disclaimer">${esc(T('footer'))}</p>`;
+   <div class="panel"><h2 style="margin-top:0">${esc(T('nav_jeux'))} · ${L(titleFr,titleEn)}</h2>${inner}</div><div id="g2lb"></div>`;
   window.scrollTo(0,0);
 }
 
@@ -4040,6 +4055,7 @@ if('serviceWorker' in navigator){
       // Sur téléphone, toucher le bouton faisait d'abord perdre le focus au champ (le clavier se ferme, la page bouge) et le « clic »
       // était perdu : on bascule donc dès l'appui (pointerdown + preventDefault, le champ garde le focus). Le clic clavier reste possible.
       const flip=()=>{ const show=inp.type==='password'; inp.type=show?'text':'password'; b.innerHTML=show?EYEOFF:EYE;
+        b.classList.remove('spin'); void b.offsetWidth; b.classList.add('spin');   // l'œil fait un tour sur lui-même à chaque clic
         b.setAttribute('aria-label',show?L('Masquer le mot de passe','Hide password'):L('Afficher le mot de passe','Show password')); };
       b.addEventListener('pointerdown',e=>{ e.preventDefault(); flip(); b.dataset.pd='1'; });
       b.addEventListener('click',e=>{ e.preventDefault(); if(b.dataset.pd){ delete b.dataset.pd; return; } flip(); });
@@ -4390,7 +4406,7 @@ function loadModelViewer(){
 // poi = points de la visite guidée : [y, z (hauteur), angle horizontal°, angle vertical°, distance m, x facultatif] en coordonnées Blender de la machine
 // version des fichiers 3D : ajoutée à leur adresse (…glb?v=67) pour que les navigateurs prennent tout de suite la nouvelle version
 // (GitHub les garde 10 min en cache). Mise à jour automatiquement par maj-version.ps1, en même temps que sw.js.
-const APP_VER = 'v117';
+const APP_VER = 'v123';
 const M3D_LIST=[
  // Redwave 1500 CXF 3W II (RW1405 / RW1406, Reims) : modèle refait d'après le plan coté 01-0000186_04 et la description technique CXF/CX
  {id:'redwave', file:'modeles3d/redwave.glb', col:'#d7261e', name:'Redwave 1500 CXF', orbit:'35deg 62deg auto',
@@ -5328,7 +5344,12 @@ const dirGet=()=>{ try{ return JSON.parse(localStorage.getItem(DIR_KEY))||{}; }c
 function dirSave(o){ try{ localStorage.setItem(DIR_KEY,JSON.stringify(o)); }catch(e){ toast(T('storage_full')); } try{ bkSchedule(); }catch(e){} }
 const pubOf=u=>({name:u.name||u.id,cls:+u.cls||0,poste:u.poste||'',site:u.site||'',email:u.email||'',tel:u.tel||'',desc:u.desc||'',photo:u.photo||'',maj:Date.now()});
 function dirSync(u){ const d=dirGet(); if(u.annuaire) d[u.id]=pubOf(u); else delete d[u.id]; dirSave(d); }
-const siteNames=()=>{ let fn={}; try{ fn=fnGet(); }catch(e){} return (typeof FLOW_SITES!=='undefined'?FLOW_SITES:[]).filter(s=>!s.custom).map(s=>fn[s.id]||s.name); };
+/* Sites de l'organigramme = la même liste que le choix du site (carte + flowsheets, machines.js) : un site ajouté a tout de suite
+   son organigramme, un site supprimé disparaît. Sans machines.js : les flowsheets publiés, comme avant. */
+const siteNames=()=>{ try{ if(typeof mxSites==='function') return [...new Set(mxSites().map(s=>s.name).filter(Boolean))]; }catch(e){}
+  let fn={}; try{ fn=fnGet(); }catch(e){} return (typeof FLOW_SITES!=='undefined'?FLOW_SITES:[]).filter(s=>!s.custom).map(s=>fn[s.id]||s.name); };
+const siteIdOf=n=>{ try{ const s=mxSites().find(x=>x.name===n); return s?s.id:''; }catch(e){ return ''; } };
+const canSite=()=>typeof mxEditSite==='function'&&canEditTutos();
 const teamsChat=e=>'https://teams.microsoft.com/l/chat/0/0?users='+encodeURIComponent(e);
 const teamsCall=e=>'https://teams.microsoft.com/l/call/0/0?users='+encodeURIComponent(e);
 const validMail=e=>/^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/i.test(e||'');
@@ -5386,16 +5407,17 @@ function renderOrg(site){
   const admins=by(all,p=>p.cls>=4);
   const block=s=>{ const inS=all.filter(p=>(p.site||'')===s&&p.cls<4), ref=by(inS,p=>p.cls===3), eq=by(inS,p=>p.cls<3);
     if(!ref.length&&!eq.length&&s==='') return '';
-    return `<div class="orgsite"><h3>${esc(s||L('Site non renseigné','Site not set'))}</h3>
+    const sid=s&&canSite()?siteIdOf(s):'';
+    return `<div class="orgsite"><h3>${esc(s||L('Site non renseigné','Site not set'))}${sid?` <button class="small noprint orgsed" onclick="mxEditSite('${esc(sid)}')" title="${esc(L('Modifier ou supprimer ce site','Edit or delete this site'))}">${L('Modifier le site','Edit site')}</button>`:''}</h3>
       <div class="orglvl"><span class="meta">${L('Référents','Referents')}</span><div class="orgrow">${ref.map(card).join('')||`<span class="meta">—</span>`}</div></div>
       <div class="orgline"></div>
       <div class="orglvl"><span class="meta">${L('Équipe','Team')}</span><div class="orgrow">${eq.map(card).join('')||`<span class="meta">—</span>`}</div></div></div>`; };
   const shown=site?[site]:[...sites,''];
   $('app').innerHTML=`<div class="row noprint" style="margin:8px 0;gap:8px;flex-wrap:wrap;align-items:center"><h2 style="margin:0">${L('Équipe et organigramme','Team and org chart')}</h2>
       <select style="width:auto" onchange="renderOrg(this.value)"><option value="">${L('Tous les sites','All sites')}</option>${sites.map(s=>`<option ${s===site?'selected':''}>${esc(s)}</option>`).join('')}</select>
-      <button onclick="renderProfile()">${L('Mon profil','My profile')}</button></div>
+      <button onclick="renderProfile()">${L('Mon profil','My profile')}</button>${canSite()?`<button class="primary" onclick="mxEditSite()" title="${esc(L('Le site est aussi ajouté à la carte des sites','The site is also added to the site map'))}">＋ ${L('Ajouter un site','Add a site')}</button>`:''}</div>
     <div class="panel org"><div class="orglvl orgtop"><span class="meta">${L('Administrateur(s)','Administrator(s)')}</span><div class="orgrow">${admins.map(card).join('')||`<span class="meta">—</span>`}</div></div>
-      <div class="orgline"></div><div class="orgsites">${shown.map(block).join('')}</div></div>
+      <div class="orgline"></div>${(()=>{ const cols=shown.map(block).filter(Boolean); return `<div class="orgsites" style="--n:${cols.length}">${cols.join('')}</div>`; })()}</div>
     <p class="meta">${L('Personnes : comptes de cet appareil + profils partagés dans l’annuaire (Mon profil > « Apparaître dans l’annuaire »). Le site de chacun se règle dans son profil.','People: accounts on this device + profiles shared in the directory (My profile > “Appear in the directory”). Each person sets their site in their profile.')}${isAdmin()?' '+L('L’administrateur peut aussi le régler en touchant une personne.','The administrator can also set it by tapping a person.'):''}</p>`;
   window.scrollTo(0,0); try{ histPush({view:'equipe'}); }catch(e){}
 }
@@ -5557,45 +5579,75 @@ function appBase(){
   return /^https?:$/.test(location.protocol)?location.origin+location.pathname:'';
 }
 const machineUrl=m=>appBase()+'#machine='+encodeURIComponent(m);
+/* GÉNÉRATEUR DE QR CODES (classes 3 et 4) : Paramètres > « QR codes des machines », bouton de la page « Par machine » ou d'une machine.
+   1) QR des machines : les machines de la rubrique « Par machine » (tous les sites), cochées une par une ou par site.
+      Le QR contient l'adresse de l'appli + #machine=marque:numéro (ex. #machine=redwave:116). En le scannant : écran de connexion
+      (identifiant + mot de passe) puis la page de la machine s'ouvre directement, sur le bon site.
+   2) QR libre : n'importe quel texte ou adresse (lien vers une vidéo, un document…). */
+let QR_FREE='';
 function renderQR(pre){
   if(!canEditTutos()){ toast(T('need_cls3')); return; }
   state.view='qr'; state.section='settings'; buildNav(); $('filters').classList.add('hidden');
-  const ms=allMachines(), sel=new Set(Array.isArray(pre)?pre:ms), base=appBase();
-  $('app').innerHTML=`<div class="row noprint" style="margin:12px 0;justify-content:space-between"><button onclick="renderSettings()">${esc(T('back'))}</button><button class="primary" onclick="window.print()">${L('Imprimer les QR codes','Print QR codes')}</button></div>
-    <div class="panel noprint"><h2 style="margin-top:0">${L('QR codes des machines','Machine QR codes')}</h2>
-      <p class="meta">${L('Imprimez puis collez chaque QR code sur sa machine (pochette plastifiée conseillée). En le scannant, on arrive directement sur les tutos et fiches de la machine.','Print and stick each QR code on its machine (laminated sleeve advised). Scanning it opens the machine’s tutorials and sheets directly.')}</p>
+  const ms=typeof mxAll==='function'?mxAll():[], base=appBase();
+  const sel=new Set(Array.isArray(pre)?pre:ms.map(m=>m.k));
+  const bySite={}; ms.forEach(m=>{ (bySite[m.siteName]=bySite[m.siteName]||[]).push(m); });
+  $('app').innerHTML=`<div class="row noprint" style="margin:12px 0;justify-content:space-between;gap:8px;flex-wrap:wrap"><button onclick="history.length>1?history.back():renderSettings()">${esc(T('back'))}</button><button class="primary" onclick="window.print()">${L('Imprimer les QR codes','Print QR codes')}</button></div>
+    <div class="panel noprint"><h2 style="margin-top:0">${L('Générateur de QR codes','QR code generator')}</h2>
+      <p class="meta">${L('Imprimez puis collez chaque QR code sur sa machine (pochette plastifiée conseillée). En le scannant, on saisit son identifiant et on arrive directement sur les infos de la machine.','Print and stick each QR code on its machine (laminated sleeve advised). Scanning it asks for your login, then opens the machine info directly.')}</p>
       <label>${L('Adresse publique de l’appli','Public address of the app')}</label>
       <div class="row"><input id="qrBase" value="${esc(siteCfg().baseUrl||'')}" placeholder="${esc(base||'https://…/index.html')}" style="flex:1;min-width:220px"><button onclick="siteSet({baseUrl:$('qrBase').value.trim()});renderQR([...document.querySelectorAll('.qrck:checked')].map(c=>c.value))">${L('Enregistrer','Save')}</button></div>
       ${base?`<p class="meta">${L('Adresse utilisée','Address used')} : ${esc(base)}</p>`:`<div class="box danger">${L('L’appli est ouverte depuis un fichier du PC : saisissez son adresse en ligne (celle que les tablettes utilisent) pour que les QR codes fonctionnent.','The app is opened from a file on this PC: enter its online address (the one tablets use) so QR codes work.')}</div>`}
-      <label>${L('Machines','Machines')}</label>
-      <div class="ckgrid">${ms.map(m=>`<label><input type="checkbox" class="qrck" value="${esc(m)}" ${sel.has(m)?'checked':''} onchange="qrDraw()"> ${esc(m)}</label>`).join('')||`<span class="meta">${L('Aucune machine renseignée dans les tutos ou les fiches.','No machine set in tutorials or sheets.')}</span>`}</div>
+      <h3 style="margin:14px 0 4px">${L('QR codes des machines','Machine QR codes')}</h3>
+      <div class="row" style="gap:6px;margin-bottom:6px"><button class="small" onclick="qrAll(true)">${L('Tout cocher','Select all')}</button><button class="small" onclick="qrAll(false)">${L('Tout décocher','Clear all')}</button></div>
+      ${Object.keys(bySite).map(s=>`<div class="qrsite"><label class="qrsh"><input type="checkbox" onchange="qrSite(this)"> <b>${esc(s)}</b> <span class="meta">(${bySite[s].length})</span></label>
+        <div class="ckgrid">${bySite[s].map(m=>`<label><input type="checkbox" class="qrck" value="${esc(m.k)}" ${sel.has(m.k)?'checked':''} onchange="qrDraw()"> <span style="color:${esc(m.col)};font-weight:700">${esc(m.label)}</span> <span class="meta">${esc(m.model)}</span></label>`).join('')}</div></div>`).join('')||`<span class="meta">${L('Aucune machine : ajoutez-les dans « Par machine ».','No machine: add them in “By machine”.')}</span>`}
+      <h3 style="margin:14px 0 4px">${L('QR code libre','Free QR code')}</h3>
+      <p class="meta" style="margin:0 0 4px">${L('Texte ou adresse au choix (vidéo, document, page…).','Any text or address (video, document, page…).')}</p>
+      <div class="row"><input id="qrFree" value="${esc(QR_FREE)}" placeholder="https://…" style="flex:1;min-width:220px" oninput="QR_FREE=this.value;clearTimeout(window._qrT);window._qrT=setTimeout(qrDraw,300)"></div>
     </div>
     <div id="qrgrid" class="qrgrid"></div>`;
-  qrDraw();
+  qrSiteSync(); qrDraw();
 }
+function qrAll(v){ document.querySelectorAll('.qrck').forEach(c=>c.checked=v); qrSiteSync(); qrDraw(); }
+function qrSite(cb){ cb.closest('.qrsite').querySelectorAll('.qrck').forEach(c=>c.checked=cb.checked); qrDraw(); }
+function qrSiteSync(){ document.querySelectorAll('.qrsite').forEach(s=>{ const l=[...s.querySelectorAll('.qrck')], h=s.querySelector('.qrsh input'); h.checked=l.length&&l.every(c=>c.checked); h.indeterminate=!h.checked&&l.some(c=>c.checked); }); }
 async function qrDraw(){
-  const box=$('qrgrid'); if(!box) return;
-  const ms=[...document.querySelectorAll('.qrck:checked')].map(c=>c.value), base=appBase();
-  if(!base||!ms.length){ box.innerHTML=''; return; }
+  const box=$('qrgrid'); if(!box) return; qrSiteSync();
+  const keys=[...document.querySelectorAll('.qrck:checked')].map(c=>c.value), base=appBase(), free=(QR_FREE||'').trim();
+  const ms=(typeof mxAll==='function'?mxAll():[]).filter(m=>keys.includes(m.k));
+  if((!base||!ms.length)&&!free){ box.innerHTML=''; return; }
   let qrcode; try{ qrcode=await loadQr(); }catch(e){ box.innerHTML=`<div class="box danger">${L('Impossible de charger le générateur de QR codes (pas d’Internet et pas de copie dans lib/).','Could not load the QR code generator (no Internet and no copy in lib/).')}</div>`; return; }
-  box.innerHTML=ms.map(m=>{ const q=qrcode(0,'M'); q.addData(machineUrl(m)); q.make();
-    return `<div class="qrcard"><div class="qrhd"><img src="icon-192.png" alt=""><span>${esc(T('app_title'))}</span></div>${q.createSvgTag({cellSize:6,margin:2,scalable:true})}<b>${esc(m)}</b><span class="meta">${L('Scannez pour ouvrir les tutos et fiches de cette machine','Scan to open this machine’s tutorials and sheets')}</span></div>`; }).join('');
+  const svg=txt=>{ const q=qrcode(0,'M'); q.addData(txt); q.make(); return q.createSvgTag({cellSize:6,margin:2,scalable:true}); };
+  const head=`<div class="qrhd"><img src="icon-192.png" alt=""><span>${esc(T('app_title'))}</span></div>`;
+  let h=base?ms.map(m=>`<div class="qrcard" style="border-color:${esc(m.col||'#0a2f5a')}">${head}${svg(machineUrl(m.k))}<b>${esc(m.label)}</b><span class="meta">${esc(m.brand)}${m.model?' · '+esc(m.model):''} · ${esc(m.siteName)}</span><span class="meta">${L('Scannez, connectez-vous : la fiche de la machine s’ouvre','Scan, log in: the machine page opens')}</span></div>`).join(''):'';
+  if(free){ try{ h+=`<div class="qrcard">${head}${svg(free)}<span class="meta" style="word-break:break-all">${esc(free.length>90?free.slice(0,90)+'…':free)}</span></div>`; }catch(e){ h+=`<div class="box danger">${L('Texte trop long pour un QR code.','Text too long for a QR code.')}</div>`; } }
+  box.innerHTML=h;
 }
 
 /* ===================== LIENS DIRECTS (QR codes) =====================
- index.html#machine=NOM  -> page de la machine ;  index.html#tuto=ID -> le tuto.
- Le lien est mémorisé (sessionStorage) s'il faut d'abord se connecter, puis ouvert juste après la connexion. */
+ index.html#machine=marque:numéro -> page de la machine (ancien format #machine=NOM accepté) ;  index.html#tuto=ID -> le tuto.
+ Le lien est mémorisé (sessionStorage) s'il faut d'abord se connecter (écran de connexion), puis ouvert juste après la connexion. */
 const LINK_KEY='sibelco_link';
 function readLink(){
   const h=decodeURIComponent((location.hash||'').slice(1)); if(!h) return;
   const m=/^(machine|tuto)=(.+)$/.exec(h); if(!m) return;
-  try{ sessionStorage.setItem(LINK_KEY,JSON.stringify({k:m[1],v:m[2]})); }catch(e){}
+  try{ sessionStorage.setItem(LINK_KEY,JSON.stringify({k:m[1],v:m[2]})); if(m[1]==='machine') sessionStorage.setItem('sib_site_ok','1'); }catch(e){}
   try{ history.replaceState(history.state,'',location.pathname+location.search); }catch(e){}
+  setTimeout(linkNote,300);
+}
+// sur l'écran de connexion : rappel de la machine qui s'ouvrira après la connexion
+function linkNote(){
+  let l=null; try{ l=JSON.parse(sessionStorage.getItem(LINK_KEY)); }catch(e){}
+  if(!l||!document.body.classList.contains('nolog')) return;
+  const f=document.querySelector('#app input'); if(!f||document.getElementById('lnkNote')) return;
+  const nm=l.k==='machine'?((typeof mxAll==='function'&&(mxAll().find(m=>m.k===l.v)||{}).label)||l.v):L('le tuto','the tutorial');
+  const pv=f.previousElementSibling, at=pv&&pv.tagName==='LABEL'?pv:f; at.insertAdjacentHTML('beforebegin',`<div id="lnkNote" class="box" style="margin:8px 0 10px;text-align:center;font-size:.9rem">${L('QR code scanné : connectez-vous pour ouvrir','QR code scanned: log in to open')} <b>${esc(nm)}</b></div>`);
 }
 function useLink(){
-  let l=null; try{ l=JSON.parse(sessionStorage.getItem(LINK_KEY)); sessionStorage.removeItem(LINK_KEY); }catch(e){}
+  let l=null; try{ l=JSON.parse(sessionStorage.getItem(LINK_KEY)); }catch(e){}
   if(!l||document.body.classList.contains('nolog')) return;
-  if(l.k==='machine') renderMachine(l.v);
+  try{ sessionStorage.removeItem(LINK_KEY); }catch(e){}
+  if(l.k==='machine'){ if(!(typeof mxGo==='function'&&mxGo(l.v))) renderMachine(l.v); }
   else if(l.k==='tuto'&&tutos.some(t=>t.id===l.v)) openTuto(l.v);
 }
 readLink();
@@ -5867,3 +5919,126 @@ window.addEventListener('keydown', e => {
     toast(L('L’enregistrement de la page est désactivé','Saving the page is disabled'));
   }
 }, true);
+
+/* ============================================================================
+ CLASSE DANS LE MENU DE GAUCHE : au lieu de la petite pastille tronquée (« Classe 4 – Administra… »), une carte :
+ rond de couleur avec le numéro de classe, nom de la personne, puis « Classe 4 · Administrateur ».
+ Au survol : la carte s'éclaire et la fiche des 5 classes s'ouvre À DROITE du menu (classe actuelle mise en avant).
+============================================================================ */
+function sideClassCard(){
+  const hd = document.querySelector('#side .sidehd'); if (!hd || !settings) return;
+  const pill = hd.querySelector(':scope > .cls'), nm = hd.nextElementSibling;
+  const n = +settings.cls || 0, full = clsL(n), parts = full.split(/\s+[–-]\s+/);
+  const card = document.createElement('div');
+  card.className = `cls cls${n} sidecls`; card.tabIndex = 0; card.setAttribute('role', 'note');
+  card.setAttribute('aria-label', full);
+  card.innerHTML = `<span class="sc-num">${n}</span><span class="sc-txt"><b>${esc(settings.name || settings.id || '')}</b><small>${esc(parts[0] || full)}${parts[1] ? ' · ' + esc(parts[1]) : ''}</small></span>`;
+  if (pill) pill.remove();
+  if (nm && nm.tagName === 'B') nm.replaceWith(card); else hd.after(card);
+  hd.classList.add('sc-row');
+}
+(function(){ const b = buildNav; buildNav = function(){ const r = b.apply(this, arguments); try { sideClassCard(); } catch (e) {} return r; }; })();
+// infobulle des classes : à droite du menu quand on survole la carte du menu
+(function(){ const s = showClsTip; showClsTip = function(el){ s.apply(this, arguments);
+  const t = document.getElementById('clstip'); if (!t || !el.closest('#side')) { if (t) t.classList.remove('side'); return; }
+  const r = el.getBoundingClientRect(), side = document.getElementById('side').getBoundingClientRect();
+  let left = side.right + 10, top = r.top - 6;
+  if (left + t.offsetWidth > innerWidth - 8) { left = Math.max(8, r.left); top = r.bottom + 8; }
+  if (top + t.offsetHeight > innerHeight - 8) top = Math.max(8, innerHeight - t.offsetHeight - 8);
+  t.style.left = left + 'px'; t.style.top = top + 'px'; t.classList.add('side'); }; })();
+// petit point de couleur devant chaque classe dans la fiche
+(function(){ const h = clsTipHTML; clsTipHTML = function(cur){
+  return `<div class="cttl">${L('Les 5 classes d’utilisateurs','The 5 user classes')}</div>` + h.apply(this, arguments).replace(/^<div class="cttl">[\s\S]*?<\/div>/, ''); }; })();
+
+/* EN-TÊTE DU MENU DE GAUCHE : boutons lisibles (icône + texte) : « Modifier », « Épingler / Épinglé »,
+   et « Fermer » quand le menu est ouvert par-dessus la page (non épinglé). */
+function sideHeadButtons(){
+  const hd = document.querySelector('#side .sidehd'); if (!hd) return;
+  const ed = [...hd.querySelectorAll('.nb.ib')].find(b => !b.classList.contains('pinbtn'));
+  const PEN = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>';
+  if (ed && !ed.dataset.lbl) { ed.dataset.lbl = '1'; ed.innerHTML = PEN + '<span>' + esc(ed.textContent.trim()) + '</span>'; }
+  const pin = hd.querySelector('.pinbtn');
+  if (pin && !pin.querySelector('span')) pin.insertAdjacentHTML('beforeend', `<span>${isPinned() ? L('Épinglé','Pinned') : L('Épingler','Pin')}</span>`);
+  if (!isPinned() && !hd.querySelector('.sideclose')) {
+    const box = (pin || ed) ? (pin || ed).parentNode : hd;
+    box.insertAdjacentHTML('beforeend', `<button class="nb ib sideclose" type="button" onclick="toggleNav(false)" aria-label="${esc(L('Fermer le menu','Close the menu'))}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg><span>${L('Fermer','Close')}</span></button>`);
+  }
+}
+(function(){ const b = buildNav; buildNav = function(){ const r = b.apply(this, arguments); try { sideHeadButtons(); } catch (e) {} return r; }; })();
+
+/* FICHE DES 5 CLASSES : une « échelle » de la classe 0 à la classe 4, reliée par un trait dégradé ;
+   chaque classe a son rond de couleur, son nom et ses droits ; la vôtre est encadrée avec l'étiquette « vous ». */
+clsTipHTML = function(cur){
+  return `<div class="cttl">${L('Les 5 classes d’utilisateurs','The 5 user classes')}</div><ol class="clsl">` + CLS.map((c, i) => {
+    const p = clsL(i).split(/\s+[–-]\s+/);
+    return `<li class="cl cl${i}${i === cur ? ' me' : ''}${i > cur ? ' up' : ''}"><span class="cn">${i}</span><span class="ct"><b>${esc(p[1] || p[0])}${i === cur ? `<i>${L('vous','you')}</i>` : ''}</b><small>${esc(clsD(i))}</small></span></li>`;
+  }).join('') + `</ol><div class="cfoot">${L('Les classes sont attribuées par un référent ou un administrateur.','Classes are assigned by a referent or an administrator.')}</div>`;
+};
+
+/* EN-TÊTE DU MENU, VERSION FINALE : un seul panneau qui regroupe tout.
+   ┌──────────────────────────────┐
+   │ (4) Nom                    ✕ │  ← la croix ferme le menu (quand il est par-dessus la page)
+   │     CLASSE 4 · ADMINISTRATEUR│  ← survol = fiche des 5 classes
+   ├──────────────┬───────────────┤
+   │ ✎ Modifier   │ 🔒 Épingler    │  ← barre d'outils en bas du panneau
+   └──────────────┴───────────────┘ */
+function sidePanel(){
+  const side = document.getElementById('side'), hd = side && side.querySelector('.sidehd'), card = side && side.querySelector('.sidecls');
+  if (!hd || !card || card.closest('.sidepanel')) return;
+  const n = (/cls([0-4])/.exec(card.className) || [0, 0])[1];
+  const panel = document.createElement('div'); panel.className = 'sidepanel pc' + n;
+  card.replaceWith(panel); panel.appendChild(card);
+  const close = hd.querySelector('.sideclose');
+  if (close) { close.className = 'sp-x'; close.innerHTML = close.querySelector('svg') ? close.querySelector('svg').outerHTML : '✕'; close.title = L('Fermer le menu','Close the menu'); panel.appendChild(close); }
+  const tools = document.createElement('div'); tools.className = 'sp-tools';
+  hd.querySelectorAll('button.nb').forEach(b => { b.classList.remove('nb', 'ib'); b.classList.add('sp-b'); tools.appendChild(b); });
+  if (tools.children.length) panel.appendChild(tools); else panel.classList.add('notools');
+  hd.remove();
+}
+(function(){ const b = buildNav; buildNav = function(){ const r = b.apply(this, arguments); try { sidePanel(); } catch (e) {} return r; }; })();
+
+/* FICHE DES 5 CLASSES (nouvelle version) : en tête, VOTRE niveau avec une jauge en 5 segments ;
+   puis une carte par classe avec son icône (0 découverte, 1 opérateur, 2 technicien, 3 référent, 4 administrateur),
+   ses droits, une coche pour les classes atteintes et un cadenas pour les suivantes. */
+const CLS_ICO = [
+  '<path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c3 2 9 2 12 0v-5"/>',
+  '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
+  '<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18v3h3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.1-.6-.6-2.1 2.6-2.6Z"/>',
+  '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/>',
+  '<path d="m3 8 4 3 5-6 5 6 4-3-2 11H5L3 8Z"/>'
+];
+const icoSvg = i => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CLS_ICO[i]}</svg>`;
+clsTipHTML = function(cur){
+  const part = i => { const p = clsL(i).split(/\s+[–-]\s+/); return { num: p[0] || clsL(i), nom: p[1] || p[0] }; };
+  const me = part(cur);
+  const CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5 9-10"/></svg>';
+  const LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+  return `<div class="k5 k5c${cur}">
+    <div class="k5hd"><span class="k5big">${icoSvg(cur)}</span><span><small>${L('Votre niveau','Your level')}</small><b>${esc(me.nom)}</b><em>${esc(me.num)}</em></span></div>
+    <div class="k5bar" aria-hidden="true">${CLS.map((c, i) => `<i class="k5s${i}${i <= cur ? ' on' : ''}"></i>`).join('')}</div>
+    <div class="k5ttl">${L('Les 5 classes d’utilisateurs','The 5 user classes')}</div>
+    <ol class="k5l">${CLS.map((c, i) => { const p = part(i); const st = i === cur ? 'me' : i < cur ? 'ok' : 'up';
+      return `<li class="k5i k5c${i} ${st}"><span class="k5ic">${icoSvg(i)}<i>${i}</i></span><span class="k5t"><b>${esc(p.nom)}</b><small>${esc(clsD(i))}</small></span><span class="k5st">${st === 'me' ? `<em>${L('Vous','You')}</em>` : st === 'ok' ? CHECK : LOCK}</span></li>`; }).join('')}</ol>
+    <div class="k5ft">${L('Une classe se débloque par la formation et les tutos validés, ou est attribuée par un référent / administrateur.','A class is unlocked through training and validated tutorials, or assigned by a referent / administrator.')}</div></div>`;
+};
+
+/* FICHE DES CLASSES : version SOBRE (sans dégradés, icônes ni badges) : un simple tableau
+   n° | classe | droits ; la ligne de la personne est en gras avec un trait de couleur à gauche. */
+clsTipHTML = function(cur){
+  return `<div class="k6"><div class="k6t">${L('Classes d’utilisateurs','User classes')}</div><table class="k6tab"><tbody>` + CLS.map((c, i) => {
+    const p = clsL(i).split(/\s+[–-]\s+/), nom = p[1] || p[0];
+    return `<tr class="k6r k6c${i}${i === cur ? ' me' : ''}"><td class="k6n">${i}</td><td><div class="k6nm">${esc(nom)}${i === cur ? ` <span class="k6y">(${L('votre classe','your class')})</span>` : ''}</div><div class="k6d">${esc((d => d.toLowerCase().startsWith(nom.toLowerCase() + ' :') ? d.slice(nom.length + 2).trim().replace(/^./, ch => ch.toUpperCase()) : d)(clsD(i)))}</div></td></tr>`;
+  }).join('') + `</tbody></table></div>`;
+};
+
+/* FICHE DES CLASSES (version retenue) : panneau clair, net et lisible, sans effets.
+   En-tête : « Classes d'utilisateurs » + votre classe. Puis une ligne par classe : numéro dans un carré de couleur pleine,
+   nom en gras, droits en gris. Votre ligne : fond teinté de la couleur de la classe et mention « Votre classe ». */
+clsTipHTML = function(cur){
+  const nomDe = i => { const p = clsL(i).split(/\s+[–-]\s+/); return p[1] || p[0]; };
+  const droits = (i, nom) => { const d = clsD(i); return d.toLowerCase().startsWith(nom.toLowerCase() + ' :') ? d.slice(nom.length + 2).trim().replace(/^./, c => c.toUpperCase()) : d; };
+  return `<div class="k7"><div class="k7h"><b>${L('Classes d’utilisateurs','User classes')}</b><span>${L('Votre classe','Your class')} : ${esc(nomDe(cur))} (${cur})</span></div>` +
+    CLS.map((c, i) => { const nom = nomDe(i);
+      return `<div class="k7r k7c${i}${i === cur ? ' me' : ''}"><span class="k7n">${i}</span><div class="k7t"><div class="k7nm">${esc(nom)}${i === cur ? `<span class="k7me">${L('Votre classe','Your class')}</span>` : ''}</div><div class="k7d">${esc(droits(i, nom))}</div></div></div>`; }).join('') +
+    `</div>`;
+};

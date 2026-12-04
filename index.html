@@ -208,6 +208,14 @@ window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); w
  Le "toast" ci-dessous est la petite bulle de message qui apparaît en bas ("Tutoriel enregistré"...).
 -->
 <main class="wrap" id="app"></main>
+<!-- Pied de page tout en bas de chaque page : année de création, auteur (alternant) et LinkedIn -->
+<footer id="siteFoot" class="sitefoot noprint">
+  <span>© 2026 · Tutos Maintenance · Sibelco Reims</span>
+  <span class="sf-sep">·</span>
+  <span><span data-sf-fr="Application créée en 2026 par Gautier Lecertisseur, alternant" data-sf-en="App created in 2026 by Gautier Lecertisseur, work-study student">Application créée en 2026 par Gautier Lecertisseur, alternant</span></span>
+  <span class="sf-sep">·</span>
+  <a href="https://www.linkedin.com/in/gautier-lecertisseur-2689962b1/" target="_blank" rel="noopener noreferrer" class="sf-li"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.5h4V21H3zM9.5 9.5h3.8v1.6h.06c.53-1 1.83-2.06 3.77-2.06 4.03 0 4.77 2.65 4.77 6.1V21h-4v-5.2c0-1.24-.02-2.84-1.73-2.84-1.74 0-2 1.35-2 2.75V21h-4z"/></svg>LinkedIn</a>
+</footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <!--

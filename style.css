@@ -696,6 +696,11 @@ img{image-orientation:from-image}
   .psign tr:last-child td{height:42px}
   .plines{height:80px;border-bottom:1px solid #000;background:repeating-linear-gradient(#fff 0 25px,#999 25px 26px)}
   .sfc{border:1px solid #000!important;color:#000!important;background:#fff!important}
+  /* question à choix multiples de l'étape : une case à cocher par réponse */
+  .pq{border:1px solid #000;border-radius:6px;padding:6px 8px;margin-top:6px;font-size:.9rem;break-inside:avoid}
+  .pqo{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:4px}
+  .pqo span{display:inline-flex;align-items:center;gap:6px}
+  .pqo i{display:inline-block;width:12px;height:12px;border:1.5px solid #000;border-radius:2px}
 }
 
 /* Éditeur de tuto : cases énergies / EPI, options repliables d'une étape, bouton « Insérer une étape ici » */
@@ -952,3 +957,7 @@ a.btn.teams{background:#4b53bc;color:#fff;border-color:#4b53bc;padding:8px 14px;
 .pwwrap .pweye,.pwwrap .pweye:active,.pwwrap .pweye:hover{top:3px!important;bottom:3px!important;right:3px!important;height:auto!important;min-height:0!important;min-width:40px;
   transform:none!important;margin:0!important;border-radius:8px;display:grid;place-items:center}
 .pwwrap input{padding-right:48px!important}
+
+/* Œil du mot de passe : un tour complet sur lui-même à chaque clic (l'icône tourne, le bouton reste en place dans le champ) */
+.pweye.spin svg{animation:pwspin .5s cubic-bezier(.3,.7,.3,1)}
+@keyframes pwspin{from{transform:rotate(0)}to{transform:rotate(360deg)}}

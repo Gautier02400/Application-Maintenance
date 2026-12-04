@@ -154,6 +154,7 @@
     try {
       if (state.section === 'machines') renderMachine(state.mach || 'm:');
       else if (state.section === 'flowsheet') renderFlow(curSite().flow || undefined);
+      else if (state.view === 'equipe' && typeof renderOrg === 'function') renderOrg();
       else if (state.view === 'home') renderHome();
       else if (typeof renderSection === 'function') renderSection(); else renderHome();
     } catch (e) { renderHome(); }
@@ -317,7 +318,7 @@
       if (!id && sites().some(x => x.id === nid)) { toast(L('Ce site existe déjà', 'This site already exists')); return false; }
       c.sites[nid] = Object.assign({}, c.sites[nid] || {}, { name: v.name, region: v.region, flow: v.flow, photo: v.photo, lat: v.lat, lon: v.lon, addr: v.addr, tel: v.tel, hours: v.hours, hidden: false });
       if (cfgSave(c)) { toast(L('Site enregistré', 'Site saved')); if (document.getElementById('sitePick')) { sitePicker(true); siteInfo(nid); } headerChip(); rerender(); }
-    }, id ? () => { const c = cfg(); c.sites[id] = Object.assign({}, c.sites[id] || {}, { hidden: true }); cfgSave(c); if (curSite().id === id) { try { localStorage.removeItem(SKEY); } catch (e) { } } sitePicker(true); headerChip(); rerender(); } : null);
+    }, id ? () => { const c = cfg(); c.sites[id] = Object.assign({}, c.sites[id] || {}, { hidden: true }); cfgSave(c); if (curSite().id === id) { try { localStorage.removeItem(SKEY); } catch (e) { } } if (document.getElementById('sitePick')) sitePicker(true); headerChip(); rerender(); toast(L('Site supprimé', 'Site deleted')); } : null);
   }
   function editBrand(id) {
     if (!ADM()) return;
@@ -405,10 +406,11 @@
   function renderBrands() {
     setState('m:'); const I = index(), CS = curSite(), adm = ADM();
     const BL = BRANDS.filter(b => adm || machinesOf(I, b.id).length);
-    $('app').innerHTML = banner(L('Site de ', 'Site: ') + esc(CS.name) + ` <button type="button" class="pb-chg" onclick="mxPicker()">${L('changer', 'change')}</button>`, L('Par machine', 'By machine'),
+    // les sites se créent / modifient depuis la carte des sites (bouton du site en haut) ou l'organigramme, plus ici
+    $('app').innerHTML = banner(L('Site de ', 'Site: ') + esc(CS.name), L('Par machine', 'By machine'),
       L('Choisissez la marque, puis la machine : vous aurez tous ses tutos, ses fiches et ses pièces consommables au même endroit.', 'Pick the brand, then the machine: all its tutorials, sheets and consumable parts in one place.'),
       stats([[BRANDS.filter(b => machinesOf(I, b.id).length).length, L('marques', 'brands')], [Object.keys(I.M).length, L('machines', 'machines')]])) +
-      admBar([aBtn(L('Ajouter une marque', 'Add a brand'), "mxEditBrand('')"), aBtn(L('Modifier le site', 'Edit the site'), `mxEditSite('${CS.id}')`, I_EDIT), aBtn(L('Ajouter un site', 'Add a site'), "mxEditSite('')")]) +
+      admBar([aBtn(L('Ajouter une marque', 'Add a brand'), "mxEditBrand('')"), aBtn(L('Générateur de QR codes', 'QR code generator'), 'renderQR()')]) +
       `<div class="mx-brands">${BL.map(b => {
         const ks = machinesOf(I, b.id), nt = new Set(), nf = new Set();
         ks.forEach(k => { I.M[k].t.forEach(x => nt.add(x.id)); I.M[k].f.forEach(x => nf.add(x.id)); }); I.B[b.id].t.forEach(x => nt.add(x.id)); I.B[b.id].f.forEach(x => nf.add(x.id));
@@ -467,7 +469,7 @@
       admBar([aBtn(L('Nouveau tuto', 'New tutorial'), `mxAddDoc('tuto','${k}')`), aBtn(T('nav_cons'), `mxAddDoc('constructeur','${k}')`), aBtn(T('nav_cons2'), `mxAddDoc('consommables','${k}')`), aBtn(T('nav_pres'), `mxAddDoc('presentation','${k}')`)].concat(mOf(k) ? [aBtn((mOf(k).photo ? L('Changer la photo / modifier', 'Change photo / edit') : L('Ajouter une photo / modifier', 'Add a photo / edit')), `mxEditMachine('${k}')`, I_EDIT)] : [])) +
       `<div class="mx-tabs noprint" role="tablist" style="--bc:${b.col}">${tabs.map(([id, lb, c]) => `<button type="button" role="tab" class="${id === TAB ? 'on' : ''}" aria-selected="${id === TAB}" onclick="mxTab('${id}')">${esc(lb)} <span>${c}</span></button>`).join('')}</div>
        <div class="mx-panes">${tabs.map(([id]) => `<div class="mx-pane${id === TAB ? ' on' : ''}" data-p="${id}">${pane(id)}</div>`).join('')}</div>
-       <div class="row noprint" style="margin-top:22px;gap:10px">${curSite().flow ? `<button onclick="go('flowsheet')">${L('Voir sur le flowsheet du site', 'See on the site flowsheet')}</button>` : ''}${b.m3d ? `<button onclick="render3DModel('${b.m3d}')">${L('Voir la machine en 3D', 'See the machine in 3D')}</button>` : ''}${(adm && typeof renderQR === 'function') ? `<button onclick='renderQR(${JSON.stringify([label(k)])})'>${L('QR code de cette machine', 'QR code for this machine')}</button>` : ''}</div>`;
+       <div class="row noprint" style="margin-top:22px;gap:10px">${curSite().flow ? `<button onclick="mxFlow('${k}')">${L('Voir sur le flowsheet du site', 'See on the site flowsheet')}</button>` : ''}${b.m3d ? `<button onclick="render3DModel('${b.m3d}')">${L('Voir la machine en 3D', 'See the machine in 3D')}</button>` : ''}${(adm && typeof renderQR === 'function') ? `<button onclick="renderQR(['${k}'])">${L('QR code de cette machine', 'QR code for this machine')}</button>` : ''}</div>`;
     done(k);
   }
   function mxTab(id) {
@@ -543,6 +545,30 @@
   const lo0 = window.logout; if (typeof lo0 === 'function') window.logout = function () { try { sessionStorage.removeItem('sib_site_ok'); } catch (e) { } const b = document.getElementById('bSite'); if (b) b.remove(); return lo0.apply(this, arguments); };
   // ancienne page machine (lien depuis un tuto, QR code #machine=...) → la bonne machine si on la reconnaît
   const rm0 = window.renderMachine;
+  /* ---------- liens avec l'organigramme et le flowsheet (utilisés par app.js) ----------
+     mxSites()      : liste des sites (carte + flowsheets). L'organigramme a un bloc par site : ajouter / supprimer un site ici
+                      ajoute / retire son organigramme, et « Ajouter un site » depuis l'organigramme crée le site ici.
+     mxEditSite(id) : formulaire d'ajout (id vide) ou de modification d'un site.
+     mxInfo(tag)    : machine correspondant à un repère du flowsheet (« RDW 116 », « MOG 91 », « BINDER 76 », « CL4 »…), ou null.
+     mxFlow(k)      : ouvre le flowsheet du site et zoome sur la machine k. */
+  window.mxSites = () => sites();
+  window.mxEditSite = id => editSite(id || null);
+  window.mxInfo = function (tag) {
+    if (!tag) return null;
+    const c = classify({ title: String(tag), machine: '' }), known = c.keys.filter(k => mOf(k));
+    if (known.length !== 1) return null;
+    const k = known[0], m = mOf(k), b = brandOf(m.brand) || {};
+    return { k: k, label: label(k), brand: b.name || '', model: m.sub || b.model || '', photo: m.photo || '', col: b.col || '' };
+  };
+  window.mxFlow = function (k) { window.FL_GOTO = k; go('flowsheet'); };
+  /* QR codes : mxAll() = toutes les machines (tous sites) ; mxGo(k) = ouvre la page de la machine k en passant sur SON site
+     (sans afficher la carte des sites). Renvoie false si la machine n'existe pas. */
+  window.mxAll = () => MACHINES.map(m => { const b = brandOf(m.brand) || {}; return { k: m.k, label: label(m.k), brand: b.name || '', col: b.col || '', model: m.sub || b.model || '', site: m.site, siteName: (SITEDEF[m.site] || {}).name || m.site }; });
+  window.mxGo = function (k) {
+    const m = mOf(k); if (!m) return false;
+    try { localStorage.setItem(SKEY, m.site); sessionStorage.setItem('sib_site_ok', '1'); } catch (e) { }
+    closePicker(); headerChip(); renderMach(k); return true;
+  };
   window.renderMachine = function (m) {
     m = String(m || '');
     if (m.startsWith('m:')) { const p = m.slice(2); const i = p.indexOf(':'); return i > 0 ? renderMach(p) : p ? renderModels(p) : renderBrands(); }

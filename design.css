@@ -906,3 +906,214 @@ header .netpill{height:24px;display:inline-flex;align-items:center}
   header .avbtn .avatar{width:30px!important;height:30px!important}
 }
 @media (max-width:430px){ header h1.brand>span{display:none} }
+
+/* ============================================================================
+   CLASSE DANS LE MENU DE GAUCHE (carte) + FICHE DES CLASSES AU SURVOL
+   ============================================================================ */
+#side .sidehd.sc-row{justify-content:flex-end!important;padding:2px 0 8px!important;min-height:0}
+#side .sidecls{--cc:#6f42c1;display:flex!important;align-items:center;gap:11px;width:auto!important;margin:0 0 14px;padding:10px 12px!important;
+  border-radius:14px!important;background:rgba(255,255,255,.06)!important;color:#fff!important;font-size:inherit!important;font-weight:400!important;
+  border:1px solid rgba(255,255,255,.10);box-shadow:inset 3px 0 0 var(--cc);cursor:help;white-space:normal!important;overflow:visible!important;
+  transition:background .18s,transform .18s,box-shadow .18s,border-color .18s}
+#side .sidecls.cls0{--cc:#e0533f}#side .sidecls.cls1{--cc:#e0a020}#side .sidecls.cls2{--cc:#22a35a}#side .sidecls.cls3{--cc:#2d8fe0}#side .sidecls.cls4{--cc:#8b5cf6}
+#side .sidecls .sc-num{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-family:var(--t-head,inherit);font-weight:700;font-size:1.15rem;color:#fff;
+  background:radial-gradient(circle at 30% 28%,rgba(255,255,255,.35),rgba(255,255,255,0) 55%),var(--cc);box-shadow:0 0 0 3px rgba(255,255,255,.08),0 4px 12px rgba(0,0,0,.3);transition:transform .18s,box-shadow .18s}
+#side .sidecls .sc-txt{display:flex;flex-direction:column;min-width:0;line-height:1.2}
+#side .sidecls .sc-txt b{font-size:.92rem;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#side .sidecls .sc-txt small{margin-top:3px;font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:color-mix(in srgb,var(--cc) 55%,#fff);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#side .sidecls:hover,#side .sidecls:focus-visible{background:rgba(255,255,255,.12)!important;border-color:color-mix(in srgb,var(--cc) 60%,transparent);transform:translateY(-1px);
+  box-shadow:inset 3px 0 0 var(--cc),0 8px 20px rgba(0,0,0,.25);outline:none}
+#side .sidecls:hover .sc-num,#side .sidecls:focus-visible .sc-num{transform:scale(1.08);box-shadow:0 0 0 4px color-mix(in srgb,var(--cc) 35%,transparent),0 6px 16px rgba(0,0,0,.35)}
+/* fiche des classes (infobulle) */
+#clstip{background:#0f2442!important;color:#e9f1fb!important;border:1px solid rgba(255,255,255,.12)!important;border-radius:16px!important;padding:10px!important;
+  box-shadow:0 18px 40px rgba(0,0,0,.45)!important;font-size:.82rem;animation:clsIn .16s ease-out}
+#clstip.side{width:min(330px,calc(100vw - 16px))}
+#clstip .cttl{font-family:var(--t-head,inherit);text-transform:uppercase;letter-spacing:.04em;font-size:.95rem;padding:2px 6px 8px!important;color:#fff}
+#clstip .ctr{padding:7px 8px!important;border-radius:10px!important;margin-top:2px}
+#clstip .ctr.me{background:rgba(45,143,224,.16)!important;outline:1px solid rgba(90,174,234,.7)!important}
+#clstip .ctr .d{color:#a9bdd3!important;margin-top:4px}
+#clstip .ctr .you{color:#8cc4f2!important}
+@keyframes clsIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+/* menu étroit : le nom et la classe passent sur 2 lignes au lieu d'être coupés */
+#side .sidecls .sc-txt b,#side .sidecls .sc-txt small{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;overflow-wrap:anywhere}
+#side .sidecls .sc-txt small{line-height:1.25}
+
+/* boutons de l'en-tête du menu : pastilles claires et lisibles */
+#side .sidehd.sc-row{gap:6px!important;flex-wrap:wrap!important}
+#side .sidehd .nb.ib,#side .sidehd .nb.ib.pinbtn{display:inline-flex!important;align-items:center;gap:6px;height:32px;padding:0 11px!important;border-radius:999px!important;
+  background:rgba(255,255,255,.12)!important;border:1px solid rgba(255,255,255,.32)!important;color:#fff!important;font-size:.76rem!important;font-weight:700!important;line-height:1;white-space:nowrap;width:auto!important}
+#side .sidehd .nb.ib:hover{background:rgba(255,255,255,.24)!important;border-color:rgba(255,255,255,.55)!important}
+#side .sidehd .nb.ib.on{background:#fff!important;color:#0a2f5a!important;border-color:#fff!important}
+#side .sidehd .nb.ib svg{width:15px!important;height:15px!important;flex:none}
+#side .sidehd .nb.sideclose{background:rgba(224,83,63,.22)!important;border-color:rgba(255,140,120,.6)!important}
+#side .sidehd .nb.sideclose:hover{background:rgba(224,83,63,.4)!important}
+#side .sidehd>div{flex-wrap:wrap;justify-content:flex-end}
+
+/* fiche des 5 classes : échelle 0 → 4 */
+#clstip{width:min(360px,calc(100vw - 16px))!important;padding:12px 12px 10px!important}
+#clstip .cttl{padding:2px 4px 10px!important}
+#clstip .clsl{list-style:none;margin:0;padding:0;position:relative}
+#clstip .clsl::before{content:"";position:absolute;left:21px;top:18px;bottom:18px;width:3px;border-radius:3px;background:linear-gradient(#e0533f,#e0a020,#22a35a,#2d8fe0,#8b5cf6);opacity:.55}
+#clstip .cl{--cc:#8b5cf6;position:relative;display:flex;gap:11px;align-items:flex-start;padding:7px 8px;border-radius:12px;margin:1px 0}
+#clstip .cl0{--cc:#e0533f}#clstip .cl1{--cc:#e0a020}#clstip .cl2{--cc:#22a35a}#clstip .cl3{--cc:#2d8fe0}#clstip .cl4{--cc:#8b5cf6}
+#clstip .cn{position:relative;z-index:1;flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-family:var(--t-head,inherit);font-weight:700;font-size:.95rem;color:#fff;
+  background:radial-gradient(circle at 30% 28%,rgba(255,255,255,.35),rgba(255,255,255,0) 55%),var(--cc);box-shadow:0 0 0 3px #0f2442}
+#clstip .ct{min-width:0}
+#clstip .ct b{display:flex;align-items:center;gap:7px;font-size:.88rem;color:#fff}
+#clstip .ct b i{font-style:normal;font-size:.6rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:2px 7px;border-radius:999px;background:var(--cc);color:#fff}
+#clstip .ct small{display:block;margin-top:2px;font-size:.76rem;line-height:1.3;color:#a9bdd3}
+#clstip .cl.me{background:rgba(255,255,255,.08);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--cc) 70%,transparent)}
+#clstip .cl.me .cn{box-shadow:0 0 0 3px #0f2442,0 0 0 6px color-mix(in srgb,var(--cc) 45%,transparent)}
+#clstip .cl.up{opacity:.72}
+#clstip .cfoot{margin:8px 4px 0;padding-top:8px;border-top:1px solid rgba(255,255,255,.1);font-size:.72rem;color:#8ea6c1}
+/* le menu est une colonne flexible : sans ça, quand il y a beaucoup d'onglets, le navigateur écrasait l'en-tête
+   (boutons par-dessus la carte de classe). Rien n'est écrasé : le menu défile s'il est trop long. */
+#side{overflow-y:auto}
+#side>*{flex-shrink:0!important}
+#side .sidehd.sc-row{min-height:34px;margin-bottom:10px!important;padding:0!important;position:relative;z-index:1}
+#side .sidecls{margin-top:0!important;position:relative;z-index:0}
+#side .sidehd.sc-row>div{flex:1 1 100%!important;width:100%;min-width:0;display:flex;flex-wrap:wrap!important;justify-content:flex-end;gap:5px!important}
+#side .sidehd .nb.ib,#side .sidehd .nb.ib.pinbtn{flex:none;padding:0 9px!important;font-size:.72rem!important;gap:5px}
+#side .sidehd .nb.ib svg{width:14px!important;height:14px!important}
+#side .sidehd.sc-row>div{gap:4px!important}
+#side .sidehd .nb.ib,#side .sidehd .nb.ib.pinbtn{padding:0 8px!important;gap:4px;font-size:.7rem!important;letter-spacing:0}
+
+/* ============================================================================
+   EN-TÊTE DU MENU (version finale) : panneau unique classe + outils
+   ============================================================================ */
+#side .sidepanel{--cc:#8b5cf6;position:relative;flex-shrink:0;margin:2px 0 14px;border-radius:16px;overflow:hidden;
+  background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.13);box-shadow:0 10px 24px rgba(0,0,0,.25)}
+#side .sidepanel.pc0{--cc:#e0533f}#side .sidepanel.pc1{--cc:#e0a020}#side .sidepanel.pc2{--cc:#22a35a}#side .sidepanel.pc3{--cc:#2d8fe0}#side .sidepanel.pc4{--cc:#8b5cf6}
+#side .sidepanel::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,var(--cc),color-mix(in srgb,var(--cc) 30%,transparent))}
+#side .sidepanel .sidecls{margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;padding:15px 44px 13px 13px!important;transform:none!important}
+#side .sidepanel.notools .sidecls{padding-bottom:15px!important}
+#side .sidepanel .sidecls:hover,#side .sidepanel .sidecls:focus-visible{background:rgba(255,255,255,.06)!important;box-shadow:none!important;transform:none!important}
+#side .sidepanel .sidecls .sc-num{width:40px;height:40px;font-size:1.25rem}
+/* croix de fermeture */
+#side .sidepanel .sp-x{position:absolute;top:10px;right:10px;width:28px;height:28px;padding:0!important;display:grid!important;place-items:center;border-radius:50%!important;
+  background:rgba(255,255,255,.08)!important;border:1px solid rgba(255,255,255,.2)!important;color:#fff!important;cursor:pointer;transition:background .15s,border-color .15s,transform .15s}
+#side .sidepanel .sp-x svg{width:13px;height:13px}
+#side .sidepanel .sp-x:hover{background:rgba(224,83,63,.85)!important;border-color:rgba(224,83,63,1)!important;transform:rotate(90deg)}
+/* barre d'outils en bas du panneau */
+#side .sidepanel .sp-tools{display:flex;border-top:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.12)}
+#side .sidepanel .sp-b{flex:1 1 0;min-width:0;height:38px;margin:0!important;padding:0 8px!important;display:inline-flex!important;align-items:center;justify-content:center;gap:6px;
+  border:0!important;border-radius:0!important;background:transparent!important;color:rgba(255,255,255,.85)!important;font-size:.74rem!important;font-weight:700!important;white-space:nowrap;
+  box-shadow:none!important;cursor:pointer;transition:background .15s,color .15s;width:auto!important}
+#side .sidepanel .sp-b+.sp-b{border-left:1px solid rgba(255,255,255,.12)!important}
+#side .sidepanel .sp-b svg{width:15px!important;height:15px!important;flex:none}
+#side .sidepanel .sp-b span{overflow:hidden;text-overflow:ellipsis}
+#side .sidepanel .sp-b:hover{background:rgba(255,255,255,.09)!important;color:#fff!important}
+#side .sidepanel .sp-b.on{background:color-mix(in srgb,var(--cc) 30%,transparent)!important;color:#fff!important}
+#side .sidepanel .sp-b:active{transform:none!important}
+@media(max-width:780px){ #side .sidepanel .sp-b.pinbtn{display:none!important} #side .sidepanel .sp-tools:not(:has(.sp-b:not(.pinbtn))){display:none} }
+
+/* ============================================================================
+   FICHE DES 5 CLASSES (nouvelle version)
+   ============================================================================ */
+#clstip{width:min(380px,calc(100vw - 16px))!important;padding:0!important;overflow:hidden;background:#0d203b!important}
+#clstip .k5{--cc:#8b5cf6}
+#clstip .k5c0{--cc:#e0533f}#clstip .k5c1{--cc:#e0a020}#clstip .k5c2{--cc:#22a35a}#clstip .k5c3{--cc:#2d8fe0}#clstip .k5c4{--cc:#8b5cf6}
+#clstip .k5hd{display:flex;align-items:center;gap:12px;padding:16px 16px 12px;background:linear-gradient(135deg,color-mix(in srgb,var(--cc) 38%,#0d203b),#0d203b 75%)}
+#clstip .k5big{flex:none;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;color:#fff;background:var(--cc);box-shadow:0 6px 16px color-mix(in srgb,var(--cc) 45%,transparent)}
+#clstip .k5big svg{width:24px;height:24px}
+#clstip .k5hd small{display:block;font-size:.66rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#a9bdd3}
+#clstip .k5hd b{display:block;font-family:var(--t-head,inherit);font-size:1.3rem;text-transform:uppercase;letter-spacing:.02em;line-height:1.05;color:#fff}
+#clstip .k5hd em{font-style:normal;font-size:.74rem;font-weight:700;color:color-mix(in srgb,var(--cc) 60%,#fff)}
+#clstip .k5bar{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:0 16px 14px;background:linear-gradient(135deg,color-mix(in srgb,var(--cc) 38%,#0d203b),#0d203b 75%)}
+#clstip .k5bar i{height:6px;border-radius:6px;background:rgba(255,255,255,.12)}
+#clstip .k5bar i.on{background:var(--cc)}
+#clstip .k5ttl{padding:12px 16px 6px;font-size:.7rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:#8ea6c1}
+#clstip .k5l{list-style:none;margin:0;padding:0 10px 6px}
+#clstip .k5i{display:flex;align-items:center;gap:11px;padding:8px;border-radius:12px;margin-bottom:3px;border:1px solid transparent}
+#clstip .k5ic{position:relative;flex:none;width:36px;height:36px;border-radius:11px;display:grid;place-items:center;color:var(--cc);background:color-mix(in srgb,var(--cc) 16%,transparent)}
+#clstip .k5ic svg{width:19px;height:19px}
+#clstip .k5ic i{position:absolute;right:-4px;bottom:-4px;width:17px;height:17px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:.62rem;font-weight:800;color:#fff;background:var(--cc);box-shadow:0 0 0 2px #0d203b}
+#clstip .k5t{flex:1;min-width:0}
+#clstip .k5t b{display:block;font-size:.86rem;color:#fff}
+#clstip .k5t small{display:block;margin-top:2px;font-size:.74rem;line-height:1.3;color:#a9bdd3}
+#clstip .k5st{flex:none;width:44px;display:flex;justify-content:flex-end}
+#clstip .k5st svg{width:16px;height:16px}
+#clstip .k5i.ok .k5st{color:#4ade80}
+#clstip .k5i.up{opacity:.62}
+#clstip .k5i.up .k5st{color:#8ea6c1}
+#clstip .k5i.me{background:color-mix(in srgb,var(--cc) 14%,transparent);border-color:color-mix(in srgb,var(--cc) 55%,transparent)}
+#clstip .k5i.me .k5ic{background:var(--cc);color:#fff}
+#clstip .k5st em{font-style:normal;font-size:.6rem;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:3px 8px;border-radius:999px;background:var(--cc);color:#fff}
+#clstip .k5ft{margin:4px 16px 0;padding:10px 0 14px;border-top:1px solid rgba(255,255,255,.08);font-size:.72rem;line-height:1.35;color:#8ea6c1}
+
+/* FICHE DES CLASSES : version sobre (remplace les versions précédentes) */
+#clstip{width:min(340px,calc(100vw - 16px))!important;padding:12px 14px!important;background:#12243d!important;border:1px solid rgba(255,255,255,.14)!important;
+  border-radius:8px!important;box-shadow:0 8px 20px rgba(0,0,0,.35)!important;animation:none!important;font-size:.8rem;color:#dde6f0!important}
+#clstip .k6t{font-weight:700;font-size:.84rem;color:#fff;margin:0 0 8px}
+#clstip .k6tab{width:100%;border-collapse:collapse}
+#clstip .k6r td{padding:7px 6px;vertical-align:top;border-top:1px solid rgba(255,255,255,.08)}
+#clstip .k6r:first-child td{border-top:0}
+#clstip .k6n{width:22px;text-align:center;font-weight:700;color:#9fb3c8;border-left:3px solid transparent}
+#clstip .k6nm{font-weight:600;color:#fff}
+#clstip .k6d{margin-top:1px;color:#a9b8c9;line-height:1.35}
+#clstip .k6y{font-weight:400;color:#9fb3c8}
+#clstip .k6r.me td{background:rgba(255,255,255,.05)}
+#clstip .k6r.me .k6n{color:#fff;border-left-color:#8cc4f2}
+#clstip .k6r.me .k6nm{font-weight:700}
+
+/* FICHE DES CLASSES (version retenue) : panneau clair */
+#clstip{width:min(350px,calc(100vw - 16px))!important;padding:0!important;overflow:hidden;background:#ffffff!important;color:#1d2b3a!important;
+  border:1px solid #d9e2ec!important;border-radius:10px!important;box-shadow:0 12px 32px rgba(8,25,48,.28)!important;animation:none!important;font-size:.8rem}
+#clstip .k7{--cc:#6f42c1}
+#clstip .k7h{padding:12px 14px 10px;border-bottom:1px solid #e6edf4;background:#f6f9fc}
+#clstip .k7h b{display:block;font-size:.9rem;color:#0a2f5a}
+#clstip .k7h span{display:block;margin-top:2px;font-size:.75rem;color:#5b6b7e}
+#clstip .k7r{display:flex;gap:11px;align-items:flex-start;padding:9px 14px;border-top:1px solid #eef2f6;border-left:3px solid transparent}
+#clstip .k7r:first-of-type{border-top:0}
+#clstip .k7c0{--cc:#c0392b}#clstip .k7c1{--cc:#b9770e}#clstip .k7c2{--cc:#1a8a4a}#clstip .k7c3{--cc:#0a5aa8}#clstip .k7c4{--cc:#6f42c1}
+#clstip .k7n{flex:none;width:24px;height:24px;margin-top:1px;border-radius:6px;display:grid;place-items:center;background:var(--cc);color:#fff;font-weight:700;font-size:.78rem}
+#clstip .k7t{min-width:0;flex:1}
+#clstip .k7nm{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-weight:700;font-size:.84rem;color:#14263c}
+#clstip .k7d{margin-top:2px;color:#5b6b7e;line-height:1.35}
+#clstip .k7me{font-size:.7rem;font-weight:600;color:var(--cc);white-space:nowrap}
+#clstip .k7r.me{background:color-mix(in srgb,var(--cc) 8%,#fff);border-left-color:var(--cc)}
+
+/* FICHE DES CLASSES : suit le thème de l'appli (clair / sombre / automatique selon l'appareil) */
+#clstip{--k7-bg:#ffffff;--k7-hd:#f6f9fc;--k7-line:#e6edf4;--k7-bord:#d9e2ec;--k7-title:#0a2f5a;--k7-name:#14263c;--k7-txt:#5b6b7e;--k7-me:#fff;--k7-shadow:rgba(8,25,48,.28)}
+:root[data-theme="dark"] #clstip{--k7-bg:#16212c;--k7-hd:#1b2834;--k7-line:#26333f;--k7-bord:#2f3e4c;--k7-title:#e8f1fb;--k7-name:#f1f5f9;--k7-txt:#9fb0c0;--k7-me:#16212c;--k7-shadow:rgba(0,0,0,.5)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #clstip{--k7-bg:#16212c;--k7-hd:#1b2834;--k7-line:#26333f;--k7-bord:#2f3e4c;--k7-title:#e8f1fb;--k7-name:#f1f5f9;--k7-txt:#9fb0c0;--k7-me:#16212c;--k7-shadow:rgba(0,0,0,.5)} }
+#clstip{background:var(--k7-bg)!important;color:var(--k7-name)!important;border-color:var(--k7-bord)!important;box-shadow:0 12px 32px var(--k7-shadow)!important}
+#clstip .k7h{background:var(--k7-hd);border-bottom-color:var(--k7-line)}
+#clstip .k7h b{color:var(--k7-title)}
+#clstip .k7h span,#clstip .k7d{color:var(--k7-txt)}
+#clstip .k7r{border-top-color:var(--k7-line)}
+#clstip .k7nm{color:var(--k7-name)}
+#clstip .k7r.me{background:color-mix(in srgb,var(--cc) 12%,var(--k7-me))}
+:root[data-theme="dark"] #clstip .k7me{color:color-mix(in srgb,var(--cc) 55%,#fff)}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]) #clstip .k7me{color:color-mix(in srgb,var(--cc) 55%,#fff)} }
+
+/* Messages (toast) toujours visibles, même au-dessus de la carte des sites et des fenêtres */
+.toast{z-index:20001!important}
+/* Organigramme : bouton « Modifier le site » à côté du nom du site */
+.orgsite h3{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+.orgsite h3 .orgsed{font-size:.75rem;font-weight:500;padding:3px 10px}
+
+/* Mots-clés : le MOT d'abord, la photo en dessous (cartes et liste) */
+.glfa .glimg{margin:0}
+.glw{display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+.glw .glimg.sm{width:72px;height:72px;margin:0}
+
+/* Organigramme : UNE COLONNE PAR SITE (--n = nombre de sites, posé par renderOrg). Ajouter un site = une colonne de plus.
+   Trop de colonnes pour l'écran : on fait défiler l'organigramme de gauche à droite. Un trait relie chaque colonne au niveau du dessus. */
+.orgsites{grid-template-columns:repeat(var(--n,1),minmax(220px,1fr))!important;overflow-x:auto;padding:14px 2px 8px!important;position:relative;scrollbar-width:thin}
+.orgsite{position:relative;margin-top:10px}
+.orgsite::before{content:"";position:absolute;left:50%;top:-12px;width:2px;height:12px;background:var(--line)}
+@media print{.orgsites{overflow:visible;grid-template-columns:repeat(var(--n,1),1fr)!important}}
+
+/* Générateur de QR codes : une case « tout le site » devant le nom de chaque site */
+.qrsite{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}
+.qrsh{display:flex!important;align-items:center;gap:8px;margin:0 0 4px!important;cursor:pointer}
+.qrsh input{width:18px!important;height:18px;padding:0;margin:0;flex:none}
+
+/* Pied de page (index.html #siteFoot) : tout en bas de chaque page, année de création + auteur alternant + LinkedIn */
+.sitefoot{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 10px;margin:28px auto 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--line);color:var(--muted);font-size:.8rem;text-align:center;max-width:1200px}
+.sitefoot .sf-li{display:inline-flex;align-items:center;gap:5px;color:#0a66c2;font-weight:700;text-decoration:none;padding:3px 10px;border:1px solid currentColor;border-radius:999px}
+.sitefoot .sf-li:hover{background:#0a66c2;color:#fff}
+:root[data-theme="dark"] .sitefoot .sf-li{color:#5aa7f0}
+body.nolog .sitefoot{position:relative;z-index:1}
+@media (max-width:640px){.sitefoot .sf-sep{display:none}.sitefoot{flex-direction:column}}
