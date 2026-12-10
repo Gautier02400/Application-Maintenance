@@ -4406,7 +4406,7 @@ function loadModelViewer(){
 // poi = points de la visite guidée : [y, z (hauteur), angle horizontal°, angle vertical°, distance m, x facultatif] en coordonnées Blender de la machine
 // version des fichiers 3D : ajoutée à leur adresse (…glb?v=67) pour que les navigateurs prennent tout de suite la nouvelle version
 // (GitHub les garde 10 min en cache). Mise à jour automatiquement par maj-version.ps1, en même temps que sw.js.
-const APP_VER = 'v123';
+const APP_VER = 'v124';
 const M3D_LIST=[
  // Redwave 1500 CXF 3W II (RW1405 / RW1406, Reims) : modèle refait d'après le plan coté 01-0000186_04 et la description technique CXF/CX
  {id:'redwave', file:'modeles3d/redwave.glb', col:'#d7261e', name:'Redwave 1500 CXF', orbit:'35deg 62deg auto',
@@ -6042,3 +6042,71 @@ clsTipHTML = function(cur){
       return `<div class="k7r k7c${i}${i === cur ? ' me' : ''}"><span class="k7n">${i}</span><div class="k7t"><div class="k7nm">${esc(nom)}${i === cur ? `<span class="k7me">${L('Votre classe','Your class')}</span>` : ''}</div><div class="k7d">${esc(droits(i, nom))}</div></div></div>`; }).join('') +
     `</div>`;
 };
+
+/* ===================== FLUX DE VENT SUR L'ÉCRAN DE CONNEXION =====================
+ Quand personne n'est connecté (body.nolog), passer la souris (ou le doigt) laisse derrière elle des volutes bleues, comme un
+ souffle de vent / de fumée, qui tourbillonnent puis s'effacent. Taper dans les champs Identifiant / Mot de passe envoie aussi
+ un petit souffle depuis le champ. Le dessin se fait sur un <canvas> derrière la carte de connexion (aucun clic n'est bloqué).
+ - S'arrête tout seul dès qu'on est connecté, quand l'onglet est caché, ou s'il n'y a plus rien à dessiner (économie de batterie).
+ - Désactivé si le système demande de réduire les animations (prefers-reduced-motion).
+ Réglages : VENT.max (nombre de volutes), VENT.vie (durée en secondes), VENT.taille (rayon maximal en px). */
+const VENT={max:520, vie:2.8, taille:95};
+(function(){
+  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cv=document.createElement('canvas'); cv.id='ventFx'; cv.setAttribute('aria-hidden','true');
+  cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none';
+  document.body.appendChild(cv);
+  const ctx=cv.getContext('2d'); let W=0,H=0,DPR=1, P=[], raf=0, last=0, mx=null, my=null, t0=performance.now();
+  // une « bouffée » floue préparée une fois (dessiner une image est bien plus rapide qu'un dégradé à chaque fois)
+  const puff=c=>{ const s=document.createElement('canvas'); s.width=s.height=128; const g=s.getContext('2d'), r=g.createRadialGradient(64,64,0,64,64,64);
+    r.addColorStop(0,`rgba(${c},.34)`); r.addColorStop(.5,`rgba(${c},.10)`); r.addColorStop(1,`rgba(${c},0)`); g.fillStyle=r; g.fillRect(0,0,128,128); return s; };
+  const SP={dark:[puff('120,195,255'),puff('70,150,235'),puff('190,230,255')], light:[puff('20,95,180'),puff('45,143,224'),puff('10,60,120')]};
+  const dark=()=>{ const t=document.documentElement.getAttribute('data-theme'); return t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches); };
+  function size(){ DPR=Math.min(2,window.devicePixelRatio||1); W=innerWidth; H=innerHeight; cv.width=W*DPR; cv.height=H*DPR; ctx.setTransform(DPR,0,0,DPR,0,0); }
+  size(); addEventListener('resize',size);
+  const on=()=>document.body.classList.contains('nolog')&&!document.hidden;
+  // champ de vent : petits tourbillons qui bougent lentement (donne l'aspect « fumée » au lieu de lignes droites)
+  const flow=(x,y,t)=>{ const a=Math.sin(x*.0045+t*.35)*Math.cos(y*.0052-t*.27)*Math.PI*2; return [Math.cos(a),Math.sin(a)]; };
+  function emit(x,y,vx,vy,n){
+    for(let i=0;i<n&&P.length<VENT.max;i++){
+      const a=Math.random()*Math.PI*2, s=Math.random()*18;
+      P.push({x:x+Math.cos(a)*4, y:y+Math.sin(a)*4, vx:vx*.35+Math.cos(a)*s, vy:vy*.35+Math.sin(a)*s, age:0, life:VENT.vie*(.6+Math.random()*.6), r0:6+Math.random()*8, k:Math.floor(Math.random()*3), rot:Math.random()*6.28});
+    }
+    if(!raf) { last=performance.now(); raf=requestAnimationFrame(step); }
+  }
+  function step(now){
+    raf=0; if(!on()){ P=[]; ctx.clearRect(0,0,W,H); return; }
+    const dt=Math.min(.05,(now-last)/1000); last=now; const t=(now-t0)/1000, dk=dark(), spr=dk?SP.dark:SP.light;
+    // on efface doucement l'image précédente : les volutes laissent une traînée qui s'estompe
+    ctx.globalCompositeOperation='destination-out'; ctx.fillStyle='rgba(0,0,0,.10)'; ctx.fillRect(0,0,W,H);
+    ctx.globalCompositeOperation=dk?'screen':'source-over';   // « screen » : les volutes qui se superposent s'éclaircissent sans faire de taches blanches
+    for(let i=P.length-1;i>=0;i--){
+      const p=P[i]; p.age+=dt; if(p.age>=p.life){ P.splice(i,1); continue; }
+      const [fx,fy]=flow(p.x,p.y,t); p.vx=(p.vx+fx*60*dt)*(1-1.6*dt); p.vy=(p.vy+fy*60*dt-8*dt)*(1-1.6*dt);   // vent + légère montée
+      p.x+=p.vx*dt*3; p.y+=p.vy*dt*3;
+      const u=p.age/p.life, r=p.r0+(VENT.taille-p.r0)*Math.sqrt(u), al=(1-u)*(1-u)*(u<.15?u/.15:1)*(dk?.22:.14);
+      ctx.globalAlpha=al; ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.rot+u*1.5); ctx.scale(1.35,.8); ctx.drawImage(spr[p.k],-r,-r,r*2,r*2); ctx.restore();
+    }
+    ctx.globalAlpha=1;
+    if(P.length) raf=requestAnimationFrame(step); else ctx.clearRect(0,0,W,H);
+  }
+  // souris / doigt : on sème des volutes le long du trajet (plus on va vite, plus il y en a)
+  addEventListener('pointermove',e=>{
+    if(!on()) { mx=null; return; }
+    const x=e.clientX, y=e.clientY;
+    if(mx===null){ mx=x; my=y; return; }
+    const dx=x-mx, dy=y-my, d=Math.hypot(dx,dy); if(d<2) return;
+    const n=Math.min(10,Math.ceil(d/14));
+    for(let i=1;i<=n;i++) emit(mx+dx*i/n, my+dy*i/n, dx*6, dy*6, 1);
+    mx=x; my=y;
+  },{passive:true});
+  addEventListener('pointerleave',()=>{ mx=null; });
+  document.addEventListener('pointerout',e=>{ if(!e.relatedTarget) mx=null; });
+  // saisie de l'identifiant / du mot de passe : petit souffle qui part du champ vers la droite
+  document.addEventListener('input',e=>{
+    const f=e.target; if(!on()||!f||f.tagName!=='INPUT') return;
+    const r=f.getBoundingClientRect(), c=(f.closest('.authcard')||f).getBoundingClientRect(), x=c.right-4, y=r.top+r.height/2;   // sort du bord droit de la carte, à la hauteur du champ
+    emit(x,y,120+Math.random()*80,-20+Math.random()*40,6);
+  },true);
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden) P=[]; });
+})();
