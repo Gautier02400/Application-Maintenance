@@ -4406,7 +4406,7 @@ function loadModelViewer(){
 // poi = points de la visite guidée : [y, z (hauteur), angle horizontal°, angle vertical°, distance m, x facultatif] en coordonnées Blender de la machine
 // version des fichiers 3D : ajoutée à leur adresse (…glb?v=67) pour que les navigateurs prennent tout de suite la nouvelle version
 // (GitHub les garde 10 min en cache). Mise à jour automatiquement par maj-version.ps1, en même temps que sw.js.
-const APP_VER = 'v124';
+const APP_VER = 'v125';
 const M3D_LIST=[
  // Redwave 1500 CXF 3W II (RW1405 / RW1406, Reims) : modèle refait d'après le plan coté 01-0000186_04 et la description technique CXF/CX
  {id:'redwave', file:'modeles3d/redwave.glb', col:'#d7261e', name:'Redwave 1500 CXF', orbit:'35deg 62deg auto',
@@ -6051,7 +6051,7 @@ clsTipHTML = function(cur){
  - Désactivé si le système demande de réduire les animations (prefers-reduced-motion).
  Réglages : VENT.max (nombre de volutes), VENT.vie (durée en secondes), VENT.taille (rayon maximal en px). */
 const VENT={max:520, vie:2.8, taille:95};
-(function(){
+function vent2D(){   // version simple (dessin 2D) : utilisée seulement si l'appareil n'a pas WebGL 2
   if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const cv=document.createElement('canvas'); cv.id='ventFx'; cv.setAttribute('aria-hidden','true');
   cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none';
@@ -6109,4 +6109,115 @@ const VENT={max:520, vie:2.8, taille:95};
     emit(x,y,120+Math.random()*80,-20+Math.random()*40,6);
   },true);
   document.addEventListener('visibilitychange',()=>{ if(document.hidden) P=[]; });
+}
+/* VERSION FLUIDE (par défaut) : vraie simulation de fluide sur la carte graphique (WebGL 2, méthode « stable fluids »).
+   La souris pousse l'air : la vitesse se propage, tourbillonne (vorticité) et transporte une « fumée » bleue qui s'efface.
+   Grille de calcul basse résolution (VENTF.sim) pour rester léger, fumée plus fine (VENTF.dye). Sans WebGL 2 : vent2D(). */
+const VENTF={sim:128, dye:512, force:5200, rayon:.0016, tourb:24, dissipVit:.4, dissipFumee:1.7, iter:12, fumee:.065};
+(function(){
+  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const cv=document.createElement('canvas'); cv.id='ventFx'; cv.setAttribute('aria-hidden','true');
+  cv.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none';
+  const gl=cv.getContext('webgl2',{alpha:true,premultipliedAlpha:true,antialias:false,depth:false,stencil:false,preserveDrawingBuffer:false});
+  if(!gl||!gl.getExtension('EXT_color_buffer_float')){ vent2D(); return; }
+  document.body.appendChild(cv);
+  const VS=`#version 300 es
+in vec2 aPos; out vec2 vUv,vL,vR,vT,vB; uniform vec2 texel;
+void main(){ vUv=aPos*.5+.5; vL=vUv-vec2(texel.x,0.); vR=vUv+vec2(texel.x,0.); vT=vUv+vec2(0.,texel.y); vB=vUv-vec2(0.,texel.y); gl_Position=vec4(aPos,0.,1.); }`;
+  const H=`#version 300 es
+precision highp float; precision highp sampler2D; in vec2 vUv,vL,vR,vT,vB; out vec4 o;`;
+  const FS={
+    splat:H+`uniform sampler2D uT; uniform float aspect,radius; uniform vec3 color; uniform vec2 point;
+      void main(){ vec2 p=vUv-point; p.x*=aspect; o=vec4(texture(uT,vUv).xyz+exp(-dot(p,p)/radius)*color,1.); }`,
+    advect:H+`uniform sampler2D uV,uS; uniform vec2 simTexel; uniform float dt,diss;
+      void main(){ vec2 c=vUv-dt*texture(uV,vUv).xy*simTexel; o=texture(uS,c)/(1.+diss*dt); o.a=1.; }`,
+    div:H+`uniform sampler2D uV;
+      void main(){ float L=texture(uV,vL).x,R=texture(uV,vR).x,T=texture(uV,vT).y,B=texture(uV,vB).y; vec2 C=texture(uV,vUv).xy;
+        if(vL.x<0.)L=-C.x; if(vR.x>1.)R=-C.x; if(vT.y>1.)T=-C.y; if(vB.y<0.)B=-C.y; o=vec4(.5*(R-L+T-B),0.,0.,1.); }`,
+    curl:H+`uniform sampler2D uV;
+      void main(){ o=vec4(.5*(texture(uV,vR).y-texture(uV,vL).y-texture(uV,vT).x+texture(uV,vB).x),0.,0.,1.); }`,
+    vort:H+`uniform sampler2D uV,uC; uniform float curl,dt;
+      void main(){ float L=texture(uC,vL).x,R=texture(uC,vR).x,T=texture(uC,vT).x,B=texture(uC,vB).x,C=texture(uC,vUv).x;
+        vec2 f=.5*vec2(abs(T)-abs(B),abs(R)-abs(L)); f/=length(f)+1e-4; f*=curl*C; f.y*=-1.;
+        o=vec4(clamp(texture(uV,vUv).xy+f*dt,-1000.,1000.),0.,1.); }`,
+    press:H+`uniform sampler2D uP,uD;
+      void main(){ o=vec4((texture(uP,vL).x+texture(uP,vR).x+texture(uP,vB).x+texture(uP,vT).x-texture(uD,vUv).x)*.25,0.,0.,1.); }`,
+    grad:H+`uniform sampler2D uP,uV;
+      void main(){ vec2 v=texture(uV,vUv).xy-vec2(texture(uP,vR).x-texture(uP,vL).x,texture(uP,vT).x-texture(uP,vB).x); o=vec4(v,0.,1.); }`,
+    mul:H+`uniform sampler2D uT; uniform float k; void main(){ o=k*texture(uT,vUv); }`,
+    show:H+`uniform sampler2D uT;
+      void main(){ vec3 c=texture(uT,vUv).rgb; float a=clamp(max(c.r,max(c.g,c.b)),0.,1.); o=vec4(min(c,vec3(a)),a); }`
+  };
+  const sh=(t,s)=>{ const x=gl.createShader(t); gl.shaderSource(x,s); gl.compileShader(x); if(!gl.getShaderParameter(x,gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
+  let vs, PR={};
+  try{
+    vs=sh(gl.VERTEX_SHADER,VS);
+    for(const k in FS){ const p=gl.createProgram(); gl.attachShader(p,vs); gl.attachShader(p,sh(gl.FRAGMENT_SHADER,FS[k])); gl.bindAttribLocation(p,0,'aPos'); gl.linkProgram(p);
+      if(!gl.getProgramParameter(p,gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+      const u={}, n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS); for(let i=0;i<n;i++){ const nm=gl.getActiveUniform(p,i).name; u[nm]=gl.getUniformLocation(p,nm); } PR[k]={p,u}; }
+  }catch(e){ cv.remove(); vent2D(); return; }
+  const buf=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,buf); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);
+  const fbo=(w,h)=>{ const t=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,w,h,0,gl.RGBA,gl.HALF_FLOAT,null);
+    const f=gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER,f); gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,t,0);
+    gl.viewport(0,0,w,h); gl.clearColor(0,0,0,1); gl.clear(gl.COLOR_BUFFER_BIT); return {t,f,w,h}; };
+  const dbl=(w,h)=>{ let a=fbo(w,h),b=fbo(w,h); return {get r(){return a;}, get w(){return b;}, swap(){ const x=a; a=b; b=x; }, W:w, H:h}; };
+  let V,D,P,DV,CU, sw=0,shh=0;
+  const res=r=>{ const asp=innerWidth/innerHeight; return asp>1?[Math.round(r*asp),r]:[r,Math.round(r/asp)]; };
+  function init(){ [sw,shh]=res(VENTF.sim); const [dw,dh]=res(VENTF.dye); V=dbl(sw,shh); P=dbl(sw,shh); DV=fbo(sw,shh); CU=fbo(sw,shh); D=dbl(dw,dh);
+    const dpr=Math.min(1.5,window.devicePixelRatio||1); cv.width=Math.round(innerWidth*dpr); cv.height=Math.round(innerHeight*dpr); }
+  init(); let rz=0; addEventListener('resize',()=>{ clearTimeout(rz); rz=setTimeout(init,200); });
+  // lance un programme : u = {nom: valeur | [texture, unité]}, dessin dans la cible (fbo) ou à l'écran (null)
+  function run(name,u,target){ const pr=PR[name]; gl.useProgram(pr.p);
+    const tw=target?target.w:cv.width, th=target?target.h:cv.height; if(pr.u.texel) gl.uniform2f(pr.u.texel,1/(target?target.w:sw),1/(target?target.h:shh));
+    let unit=0; for(const k in u){ const L=pr.u[k]; if(!L) continue; const v=u[k];
+      if(v&&v.t){ gl.activeTexture(gl.TEXTURE0+unit); gl.bindTexture(gl.TEXTURE_2D,v.t); gl.uniform1i(L,unit++); }
+      else if(Array.isArray(v)) (v.length===2?gl.uniform2f:gl.uniform3f).call(gl,L,...v); else gl.uniform1f(L,v); }
+    gl.bindFramebuffer(gl.FRAMEBUFFER,target?target.f:null); gl.viewport(0,0,tw,th); gl.drawArrays(gl.TRIANGLE_STRIP,0,4); }
+  const on=()=>document.body.classList.contains('nolog')&&!document.hidden;
+  const dark=()=>{ const t=document.documentElement.getAttribute('data-theme'); return t==='dark'||(t!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches); };
+  const SPL=[];   // souffles à appliquer à la prochaine image : {x,y (0..1), dx,dy (force), c (couleur)}
+  function col(){ const k=VENTF.fumee*(dark()?1:2.2), j=Math.random();
+    return dark()?[ (.35+.3*j)*k, (.65+.2*j)*k, 1*k ]:[ .04*k, (.3+.15*j)*k, (.62+.2*j)*k ]; }
+  function splat(s){ const asp=cv.width/cv.height;
+    run('splat',{uT:V.r,aspect:asp,radius:VENTF.rayon,color:[s.dx,s.dy,0],point:[s.x,s.y]},V.w); V.swap();
+    run('splat',{uT:D.r,aspect:asp,radius:VENTF.rayon*1.6,color:s.c,point:[s.x,s.y]},D.w); D.swap(); }
+  let raf=0, last=0, idle=0;
+  function frame(now){
+    raf=0; if(!on()){ gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT); return; }
+    const dt=Math.min(.033,(now-last)/1000||.016); last=now;
+    while(SPL.length) splat(SPL.shift());
+    const st=[1/sw,1/shh];
+    run('curl',{uV:V.r},CU);
+    run('vort',{uV:V.r,uC:CU,curl:VENTF.tourb,dt},V.w); V.swap();
+    run('div',{uV:V.r},DV);
+    run('mul',{uT:P.r,k:.8},P.w); P.swap();
+    for(let i=0;i<VENTF.iter;i++){ run('press',{uP:P.r,uD:DV},P.w); P.swap(); }
+    run('grad',{uP:P.r,uV:V.r},V.w); V.swap();
+    run('advect',{uV:V.r,uS:V.r,simTexel:st,dt,diss:VENTF.dissipVit},V.w); V.swap();
+    run('advect',{uV:V.r,uS:D.r,simTexel:st,dt,diss:VENTF.dissipFumee},D.w); D.swap();
+    gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.viewport(0,0,cv.width,cv.height); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT);
+    run('show',{uT:D.r},null); gl.disable(gl.BLEND);
+    // plus de mouvement depuis 5 s : la fumée a disparu, on arrête de calculer (batterie)
+    if((idle+=dt)<5) raf=requestAnimationFrame(frame); else { gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT); }
+  }
+  const wake=()=>{ idle=0; if(!raf){ last=performance.now(); raf=requestAnimationFrame(frame); } };
+  let px=null, py=null;
+  addEventListener('pointermove',e=>{
+    if(!on()){ px=null; return; }
+    const x=e.clientX/innerWidth, y=1-e.clientY/innerHeight;
+    if(px!==null){ const dx=x-px, dy=y-py; if(Math.abs(dx)+Math.abs(dy)>.0005){ SPL.push({x,y,dx:dx*VENTF.force,dy:dy*VENTF.force,c:col()}); wake(); } }
+    px=x; py=y;
+  },{passive:true});
+  document.addEventListener('pointerout',e=>{ if(!e.relatedTarget) px=null; });
+  // saisie dans un champ : un souffle sort du bord droit de la carte de connexion, à la hauteur du champ
+  document.addEventListener('input',e=>{
+    const f=e.target; if(!on()||!f||f.tagName!=='INPUT') return;
+    const r=f.getBoundingClientRect(), c=(f.closest('.authcard')||f).getBoundingClientRect();
+    SPL.push({x:(c.right+2)/innerWidth, y:1-(r.top+r.height/2)/innerHeight, dx:900+Math.random()*500, dy:(Math.random()-.5)*500, c:col().map(v=>v*2.2)}); wake();
+  },true);
 })();
