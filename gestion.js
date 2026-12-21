@@ -1,14 +1,13 @@
 /* ============================================================================
    gestion.js : GÉRER LE SITE SANS TOUCHER AU CODE (Paramètres, classes 3 et 4)
    ----------------------------------------------------------------------------
-   Les Paramètres sont rangés en onglets : Mon compte, À faire, Textes et image, Utilisateurs, Tutos, Sauvegardes, Publier,
-   Sécurité, Guide. Les classes 0 à 2 voient seulement leur compte et les réglages de l'appareil.
+   Les Paramètres sont rangés en onglets (gsTabs). Les classes 0 à 2 voient seulement leur compte et les réglages de l'appareil.
      - À faire      : état du site en clair, avec le bouton qui règle chaque point ;
      - Textes…      : nom du site, pied de page, contact, photo de fond (dans donnees.json : visibles par tous après « Publier ») ;
      - Sauvegardes  : fichier complet (mot de passe et PDF au choix), copies datées, sauvegarde automatique dans un dossier ;
      - Publier      : ce qui a changé, préparation du fichier, mise en ligne, vérification ;
      - Sécurité     : clé du site, données personnelles, vidage d'un appareil ;
-     - Guide        : passation, à imprimer.
+     - Guide        : passation, à imprimer (ouvert depuis « À faire »).
    Le moteur (copies, fusion, chiffrement) est dans app.js.
    ============================================================================ */
 let GST='compte';
@@ -17,14 +16,14 @@ const gsAgo=t=>{ if(!t) return L('jamais','never'); const d=Math.floor((Date.now
 const gsN=(n,s,p)=>n+' '+(n>1?p:s);
 const gsLs=k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } };
 const gsSet=(k,v)=>{ try{ localStorage.setItem(k,v); return true; }catch(e){ toast(T('storage_full')); return false; } };
-function gsTabs(){ return [['compte',L('Mon compte','My account')],['etat',L('À faire','To do')],['textes',L('Textes et image','Texts and picture')],['users',L('Utilisateurs','Users')],['tutos',L('Tutos','Tutorials')],['sauv',L('Sauvegardes','Backups')],['publier',L('Publier','Publish')],['secu',L('Sécurité','Security')],['guide',L('Guide','Guide')]]; }
+function gsTabs(){ return [['compte',L('Mon compte','My account')],['etat',L('À faire','To do')],['textes',L('Textes et image','Texts and picture')],['users',L('Utilisateurs','Users')],['tutos',L('Tutos','Tutorials')],['sauv',L('Sauvegardes','Backups')],['publier',L('Publier','Publish')],['secu',L('Sécurité','Security')]]; }
 function gsGo(t){ GST=t; renderSettings(); window.scrollTo(0,0); }
 
 /* ---------- ce qui n'est pas encore publié ---------- */
 function gsData(){ const data={}; [...SH_ARR,...SH_OBJ].forEach(k=>{ const v=gsLs(k); if(v!==null) data[k]=v; }); return data; }
-function gsKind(k){ return ({[KEY]:L('Tutos','Tutorials'),[FKEY]:L('Fiches','Sheets'),[GLKEY]:L('Mots-clés','Keywords'),[CVKEY]:'Flowsheets',[LBLKEY]:L('Noms des menus et textes','Menu names and texts'),[NAVKEY]:L('Ordre du menu et onglets','Menu order and tabs'),
+function gsKind(k){ return ({[KEY]:L('Tutos','Tutorials'),[FKEY]:L('Fiches','Sheets'),[GLKEY]:L('Mots-clés','Keywords'),[DPKEY]:L('Pannes','Faults'),[CVKEY]:'Flowsheets',[LBLKEY]:L('Noms des menus et textes','Menu names and texts'),[NAVKEY]:L('Ordre du menu et onglets','Menu order and tabs'),
   [FHKEY]:L('Flowsheets masqués','Hidden flowsheets'),[FNKEY]:L('Noms des flowsheets','Flowsheet names'),[FLKEY]:L('Équipements du flowsheet','Flowsheet equipment'),[FZKEY]:L('Zones du flowsheet','Flowsheet zones'),[M3_TXT_KEY]:L('Textes des machines 3D','3D machine texts'),
-  [TPKEY]:L('Photos de l’accueil','Home photos'),[GIKEY]:L('Images des jeux','Game pictures'),[SITE_KEY]:L('Réglages du site','Site settings'),sibelco_annuaire_v1:L('Annuaire','Directory'),sibelco_machcfg_v1:L('Machines et sites','Machines and sites')})[k]||k; }
+  [TPKEY]:L('Photos de l’accueil','Home photos'),[GIKEY]:L('Images des jeux','Game pictures'),[VUKEY]:L('Photos « Ce que la machine voit »','“What the machine sees” pictures'),[SITE_KEY]:L('Réglages du site','Site settings'),sibelco_annuaire_v1:L('Annuaire','Directory'),sibelco_machcfg_v1:L('Machines et sites','Machines and sites')})[k]||k; }
 function gsDiff(){
   let p=null; try{ p=JSON.parse(gsLs(SH_PREV)); }catch(e){}
   if(!p) return {never:true,n:0,l:[]};
@@ -43,7 +42,7 @@ function gsDiff(){
 }
 
 /* ---------- À FAIRE ---------- */
-function gsRow(ok,t,d,btn){ return `<li class="${ok?'ok':'todo'}"><span class="gsst">${ok?L('En ordre','OK'):L('À faire','To do')}</span><div><b>${t}</b><span>${d}</span></div>${btn||''}</li>`; }
+function gsRow(t,d,btn){ return `<li><div><b>${t}</b><span>${d}</span></div>${btn||''}</li>`; }
 const gsBtn=(t,f)=>`<button onclick="${f}">${t}</button>`;
 function gsChecks(){
   const d=gsDiff(), le=+gsLs(LAST_EXPORT)||0, todo=tutos.filter(t=>t.status!=='valide'&&(t.steps||[]).length).length, c=siteCfg(), pc=Math.round(lsUsage()/LS_QUOTA*100), named=users.filter(u=>u.cls>=4&&u.id!=='admin').length, r=[];
@@ -55,15 +54,16 @@ function gsChecks(){
     r.push([!!admGet(),L('Mot de passe du compte « admin »','“admin” account password'),admGet()?L('Changé le ','Changed on ')+fmtD(admGet().t):L('C’est encore celui de la création du site. À changer le jour de la passation.','Still the one from when the site was created. Change it on handover day.'),gsBtn(L('Changer','Change'),settings.id==='admin'?"gsGo('compte')":"resetPw('admin')")]);
   }
   r.push([!todo,L('Tutos à valider','Tutorials to validate'),todo?L(`${gsN(todo,'tuto attend','tutos attendent')} la relecture d’un référent.`,`${gsN(todo,'tutorial awaits','tutorials await')} a referent’s review.`):L('Tous les tutos sont validés.','All tutorials are validated.'),gsBtn(L('Voir la liste','View the list'),"gsGo('tutos')")]);
+  const pv=dpItems().filter(p=>p.status!=='valide').length;
+  r.push([!pv,L('Pannes à relire','Faults to review'),pv?L(`${gsN(pv,'fiche de dépannage attend','fiches de dépannage attendent')} la relecture d’un référent.`,`${gsN(pv,'troubleshooting sheet awaits','troubleshooting sheets await')} a referent’s review.`):L('Toutes les fiches de dépannage sont relues.','All troubleshooting sheets are reviewed.'),gsBtn(L('Voir la liste','View the list'),"go('depan')")]);
   r.push([!!c.ctName,L('Personne à contacter','Contact person'),c.ctName?esc(c.ctName)+L(' est indiqué(e) sur la page de connexion.',' is shown on the login page.'):L('Personne n’est indiqué en cas de mot de passe oublié.','Nobody is shown in case of a forgotten password.'),gsBtn(L('Renseigner','Fill in'),"gsGo('textes')")]);
   if(pc>=60) r.push([pc<75,L('Place disponible','Free space'),L(`Le stockage de cet appareil est rempli à ${pc} %.`,`This device’s storage is ${pc}% full.`),gsBtn(L('Voir le détail','View details'),"gsGo('sauv')")]);
   return r;
 }
 function gsEtat(){
-  const r=gsChecks().sort((a,b)=>a[0]-b[0]), n=r.filter(x=>!x[0]).length;
-  const q=[[L('Un tuto','A tutorial'),"go('tutos')"],[L('Une fiche constructeur','A manufacturer sheet'),"go('constructeur')"],[L('Une pièce consommable','A consumable part'),"go('consommables')"],[L('Une machine','A machine'),"go('constructeur')"],[L('Un site ou l’organigramme','A site or the org chart'),"go('equipe')"],[L('Le flowsheet','The flowsheet'),"go('flowsheet')"],[L('Un mot-clé','A keyword'),"go('glossaire')"],[L('Les textes de l’accueil','The home page texts'),"go('home')"],[L('Les noms et l’ordre du menu','Menu names and order'),'gsMenu()'],[L('Le nom du site, le bas de page, la photo','Site name, footer, picture'),"gsGo('textes')"],[L('Les personnes et leurs droits','People and their rights'),"gsGo('users')"],[L('Les QR codes des machines','Machine QR codes'),'renderQR()']];
-  return `<div class="panel"><h3>${n?L(gsN(n,'point à régler','points à régler'),gsN(n,'thing to sort out','things to sort out')):L('Le site est en ordre','The site is in good order')}</h3><ul class="gsl">${r.map(x=>gsRow(x[0],x[1],x[2],x[0]?'':x[3])).join('')}</ul></div>
-   <div class="panel"><h3>${L('Que voulez-vous modifier ?','What do you want to change?')}</h3><p class="meta">${L('Chaque lien ouvre la bonne page. Sur place, cherchez le bouton « Modifier » ou « Ajouter ».','Each link opens the right page. There, look for the “Edit” or “Add” button.')}</p><div class="gsq">${q.map(x=>`<button onclick="${x[1]}">${x[0]}</button>`).join('')}</div></div>`;
+  const r=gsChecks(), t=r.filter(x=>!x[0]), ok=r.filter(x=>x[0]), n=t.length;
+  return `<div class="panel"><h3>${n?L(gsN(n,'point à régler','points à régler'),gsN(n,'thing to sort out','things to sort out')):L('Le site est en ordre','The site is in good order')}</h3>${n?`<ul class="gsl">${t.map(x=>gsRow(x[1],x[2],x[3])).join('')}</ul>`:''}${ok.length?`<p class="meta">${L('En ordre','OK')} : ${ok.map(x=>x[1]).join(', ')}.</p>`:''}</div>
+   <div class="panel"><h3>${L('Vous reprenez le site ?','Taking over the site?')}</h3><p>${L('Le guide explique quoi faire au quotidien, le jour de la passation et en cas de problème.','The guide explains what to do day to day, on handover day and if something goes wrong.')}</p><button onclick="gsGo('guide')">${L('Ouvrir le guide','Open the guide')}</button></div>`;
 }
 function gsMenu(){ navEdit=true; go('home'); toggleNav(true); buildNav(); }
 
@@ -80,7 +80,8 @@ function gsTextes(){
    <div class="gs2">${f('gt6',L('Nom','Name'),c.ctName)}${f('gt7',L('Téléphone ou e-mail professionnel','Work phone or e-mail'),c.ctWay)}</div>
    <button class="primary">${L('Enregistrer','Save')}</button></form>
   <div class="panel"><h3>${L('Photo de fond du site','Site background picture')}</h3><p class="meta">${L('La même pour tout le monde. Choisissez une photo en largeur ; elle est réduite automatiquement.','The same for everyone. Pick a landscape photo; it is resized automatically.')}</p>
-   <div class="gsbg"><img src="${imgUrl(c.bgImg)||BG_SITE}" alt="${L('Photo actuelle','Current picture')}"><div class="row"><label class="btn">${L('Choisir une photo','Choose a picture')}<input type="file" accept="image/*" class="hidden" onchange="gsBg(this)"></label>${c.bgImg?`<button onclick="siteSet({bgImg:''});applyBg();renderSettings()">${L('Remettre la photo d’origine','Restore the original picture')}</button>`:''}</div></div></div>`;
+   <div class="gsbg"><img src="${imgUrl(c.bgImg)||BG_SITE}" alt="${L('Photo actuelle','Current picture')}"><div class="row"><label class="btn">${L('Choisir une photo','Choose a picture')}<input type="file" accept="image/*" class="hidden" onchange="gsBg(this)"></label>${c.bgImg?`<button onclick="siteSet({bgImg:''});applyBg();renderSettings()">${L('Remettre la photo d’origine','Restore the original picture')}</button>`:''}</div></div></div>
+  <div class="panel"><h3>${L('Autres réglages du site','Other site settings')}</h3><div class="row"><button onclick="go('home')">${L('Textes de l’accueil','Home page texts')}</button><button onclick="gsMenu()">${L('Noms et ordre du menu','Menu names and order')}</button><button onclick="renderQR()">${L('QR codes des machines','Machine QR codes')}</button></div></div>`;
 }
 function gsTextesSave(e){
   e.preventDefault(); const v=i=>$(i).value.trim(), u=v('gt5');
@@ -167,7 +168,7 @@ async function gsCopyNow(){ try{ if(await bkDated('main')){ toast(L('Copie faite
 function gsBackupHTML(){
   return `<div class="row" style="margin-top:14px"><button class="primary" onclick="gsBackupDlg()">${L('Sauvegarder dans un fichier','Back up to a file')}</button><button onclick="$('gsimp').click()">${L('Restaurer un fichier','Restore a file')}</button><input id="gsimp" type="file" accept="application/json,.json" class="hidden" onchange="gsOpen(this)"></div>
    <h3>${L('Sauvegarde automatique','Automatic backup')}</h3>${window.showDirectoryPicker?`<p class="meta">${L('Choisissez une fois un dossier de l’entreprise (OneDrive ou Teams synchronisé). Un fichier y est déposé chaque jour où vous utilisez le site sur ce PC. Les PDF et vidéos n’y sont pas.','Pick a company folder once (synced OneDrive or Teams). A file is saved there each day you use the site on this PC. PDFs and videos are not included.')}</p><div class="row" id="gsdir"></div>`:`<p class="meta">${L('Disponible sur ordinateur avec Chrome ou Edge.','Available on a computer with Chrome or Edge.')}</p>`}
-   <h3>${L('Revenir en arrière','Go back in time')}</h3><p class="meta">${L('Copies gardées dans ce navigateur : une par jour d’utilisation, et une avant chaque restauration ou mise à jour du contenu. Si le PC tombe en panne, elles sont perdues : gardez aussi un fichier.','Copies kept in this browser: one per day of use, and one before each restore or content update. If the PC fails they are lost: keep a file too.')}</p><ul class="gsl" id="gscop"></ul><button onclick="gsCopyNow()">${L('Faire une copie maintenant','Make a copy now')}</button>`;
+   <h3>${L('Revenir en arrière','Go back in time')}</h3><p class="meta">${L('Copies gardées dans ce navigateur : une par jour d’utilisation, et une avant chaque restauration ou mise à jour du contenu.','Copies kept in this browser: one per day of use, and one before each restore or content update.')}</p><ul class="gsl" id="gscop"></ul><button onclick="gsCopyNow()">${L('Faire une copie maintenant','Make a copy now')}</button>`;
 }
 async function gsCopies(){
   if(!$('gscop')) return; let h='';
@@ -223,12 +224,13 @@ async function gsVerif(){
 
 /* ---------- SÉCURITÉ : données personnelles, vidage ---------- */
 function gsPeople(){ const m={}, d=dirGet(); users.forEach(u=>{ if(u.id!=='admin') m[u.id]=u.name; }); Object.keys(d).forEach(i=>{ if(!m[i]&&i!=='admin') m[i]=(d[i]&&d[i].name)||i; }); return m; }
+function gsPart(){ const m=gsPeople(), k=Object.keys(m); return !k.length?'':`<div class="panel"><h3>${L('Une personne quitte l’entreprise','A person leaves the company')}</h3>
+   <p class="meta">${L('« Supprimer » retire le compte, l’annuaire et les scores. Ici, son nom est aussi retiré de l’historique, des remarques et des tutos.','“Delete” removes the account, directory profile and scores. Here, their name is also removed from the history, remarks and tutorials.')}</p>
+   <div class="row"><select id="gspers" aria-label="${L('Personne','Person')}" style="flex:1;min-width:180px"><option value="">${L('Choisir…','Choose…')}</option>${k.map(i=>`<option value="${esc(i)}">${esc(m[i])} (${esc(i)})</option>`).join('')}</select><button class="danger" onclick="gsErase()">${L('Effacer toutes ses données','Erase all their data')}</button></div></div>`; }
+function gsKeepHTML(){ const c=siteCfg(); return `<label for="gskeep">${L('Durée de conservation','How long to keep it')}</label><select id="gskeep" onchange="gsKeep(this)">${[[0,L('Sans limite','No limit')],[6,L('6 mois','6 months')],[12,L('1 an','1 year')],[24,L('2 ans','2 years')]].map(([v,t])=>`<option value="${v}" ${v===(+c.keepLog||0)?'selected':''}>${t}</option>`).join('')}</select>`; }
 function gsSecu(){
-  const m=gsPeople(), c=siteCfg();
   return `<div class="panel"><h3>${L('Données personnelles','Personal data')}</h3>
-   <p>${L('Le site garde, pour chaque personne : nom, identifiant, classe, mot de passe (sous forme illisible), scores des jeux, interventions terminées et, si elle l’a accepté, sa fiche d’annuaire (photo, poste, e-mail, téléphone). L’annuaire est publié avec le contenu du site, sur GitHub, protégé par la clé.','For each person the site keeps: name, login, class, password (in unreadable form), game scores, completed jobs and, if they agreed, their directory profile (photo, job, e-mail, phone). The directory is published with the site content, on GitHub, protected by the key.')}</p>
-   ${isAdmin()?`<label for="gspers">${L('Une personne quitte l’entreprise ou demande l’effacement','A person leaves the company or asks for erasure')}</label><div class="row"><select id="gspers" style="flex:1;min-width:180px"><option value="">${L('Choisir…','Choose…')}</option>${Object.keys(m).map(i=>`<option value="${esc(i)}">${esc(m[i])} (${esc(i)})</option>`).join('')}</select><button class="danger" onclick="gsErase()">${L('Effacer ses données','Erase their data')}</button></div>
-   <label for="gskeep">${L('Durée de l’historique des interventions','How long to keep the job history')}</label><select id="gskeep" onchange="gsKeep(this)">${[[0,L('Sans limite','No limit')],[6,L('6 mois','6 months')],[12,L('1 an','1 year')],[24,L('2 ans','2 years')]].map(([v,t])=>`<option value="${v}" ${v===(+c.keepLog||0)?'selected':''}>${t}</option>`).join('')}</select>`:''}</div>
+   <p>${L('Le site garde, pour chaque personne : nom, identifiant, classe, mot de passe (sous forme illisible), scores des jeux, interventions terminées et, si elle l’a accepté, sa fiche d’annuaire (photo, poste, e-mail, téléphone). L’annuaire est publié avec le contenu du site, sur GitHub, protégé par la clé.','For each person the site keeps: name, login, class, password (in unreadable form), game scores, completed jobs and, if they agreed, their directory profile (photo, job, e-mail, phone). The directory is published with the site content, on GitHub, protected by the key.')}</p></div>
   <div class="panel"><h3>${L('Donner, prêter ou jeter cet appareil','Giving away, lending or discarding this device')}</h3><p>${L('Efface de ce navigateur tout le contenu du site : comptes, clé, tutos, copies. Le site en ligne n’est pas touché.','Erases all site content from this browser: accounts, key, tutorials, copies. The online site is not affected.')}</p><button class="danger" onclick="gsWipe()">${L('Vider cet appareil','Wipe this device')}</button></div>
   <div class="panel"><h3>${L('Ce que ces protections ne font pas','What these protections do not do')}</h3><p>${L('Le site n’a pas de serveur : les classes et les mots de passe organisent le travail, mais une personne qui a accès à un PC et qui s’y connaît en informatique peut lire ce que le navigateur contient. N’y mettez ni secret de fabrication, ni mot de passe, ni donnée de santé. Verrouillez les PC (Windows + L).','The site has no server: classes and passwords organise the work, but someone with IT skills and access to a PC can read what the browser contains. Do not store trade secrets, passwords or health data in it. Lock PCs (Windows + L).')}</p></div>`;
 }
@@ -268,7 +270,7 @@ async function gsWipe(){
 function gsGuide(){
   const c=siteCfg(), r=gsRepo(), u=appBase()||L('à renseigner dans le générateur de QR codes','to be entered in the QR code generator');
   const li=a=>a.map(x=>`<li>${x}</li>`).join('');
-  return `<article class="panel gsguide"><button class="noprint gsprint" onclick="window.print()">${L('Imprimer','Print')}</button>
+  return `<article class="panel gsguide"><button class="noprint" onclick="gsGo('etat')">${esc(T('back'))}</button><button class="noprint gsprint" onclick="window.print()">${L('Imprimer','Print')}</button>
   <h2>${L('Guide du site','Site guide')}</h2><p>${L('Pour la personne qui s’occupe du site. Aucune connaissance en informatique n’est nécessaire : tout se fait dans les Paramètres.','For the person in charge of the site. No IT knowledge is needed: everything is done in the Settings.')}</p>
   <table><tr><th>${L('Adresse du site','Site address')}</th><td>${esc(u)}</td></tr><tr><th>${L('Endroit où il est rangé','Where it is stored')}</th><td>${esc(r)}</td></tr><tr><th>${L('Personne à contacter','Contact person')}</th><td>${esc(c.ctName||L('à renseigner','to be filled in'))}${c.ctWay?' · '+esc(c.ctWay):''}</td></tr></table>
   <h3>${L('Au quotidien','Day to day')}</h3><ul>${li([L('<b>Modifier</b> : ouvrez la page à changer, bouton « Modifier » ou « Ajouter ». Vous pouvez toujours revenir en arrière dans Sauvegardes.','<b>Edit</b>: open the page to change, “Edit” or “Add” button. You can always go back in Backups.'),L('<b>Publier</b> : tant que ce n’est pas publié, vous seul voyez le changement. Suivez les 3 étapes de l’onglet Publier.','<b>Publish</b>: until published, only you see the change. Follow the 3 steps in the Publish tab.'),L('<b>Regarder l’onglet « À faire »</b> une fois par semaine : il dit ce qui manque.','<b>Check the “To do” tab</b> once a week: it says what is missing.'),L('<b>Une seule personne publie à la fois.</b> Avant de modifier, rechargez la page pour partir du dernier contenu.','<b>Only one person publishes at a time.</b> Before editing, reload the page to start from the latest content.')])}</ul>
@@ -281,13 +283,15 @@ function gsGuide(){
 { const rs=renderSettings; renderSettings=function(){
   const r=rs.apply(this,arguments), app=$('app'); if(!gsAdm()||!app) return r;
   const tabs=gsTabs(), w={userpanel:'users',valpanel:'tutos',logpanel:'tutos',safepanel:'sauv',secpanel:'secu'}, n=gsChecks().filter(x=>!x[0]).length;
-  if(!tabs.some(t=>t[0]===GST)) GST='compte';
+  if(GST!=='guide'&&!tabs.some(t=>t[0]===GST)) GST='compte';   // guide : ouvert depuis « À faire »
   const box=document.createElement('div'), nav=document.createElement('nav'), m=document.createElement('div'); box.className='gswrap'; nav.className='gsnav noprint'; m.className='gsmain'; nav.setAttribute('aria-label',L('Paramètres','Settings'));
   nav.innerHTML=tabs.map(([k,t])=>`<button ${k===GST?'aria-current="page"':''} onclick="gsGo('${k}')">${t}${k==='etat'&&n?` <span class="gsnb">${n}</span>`:''}</button>`).join('');
   [...app.querySelectorAll(':scope > .panel')].forEach(p=>{ if((w[p.id]||'compte')===GST) m.appendChild(p); else p.remove(); });
   box.append(nav,m); app.appendChild(box);
   const add={etat:gsEtat,textes:gsTextes,publier:gsPublier,secu:gsSecu,guide:gsGuide}[GST]; if(add) m.insertAdjacentHTML('beforeend',add());
   if(GST==='sauv'){ gsCopies(); gsDir(); }
+  if(GST==='users'&&isAdmin()) m.insertAdjacentHTML('beforeend',gsPart());
+  if(GST==='tutos'&&isAdmin()&&$('logpanel')) $('logpanel').insertAdjacentHTML('beforeend',gsKeepHTML());
   const cur=nav.querySelector('[aria-current]'); if(cur) nav.scrollLeft=cur.offsetLeft-60;
   return r; }; }
-{ const a=avMenu; avMenu=function(){ const r=a.apply(this,arguments), m=$('avMenu'); if(m&&gsAdm()){ const s=[...m.querySelectorAll('button')].find(b=>/'settings'/.test(b.getAttribute('onclick')||'')); if(s){ s.setAttribute('onclick',"avClose();gsGo('compte')"); s.insertAdjacentHTML('afterend',`<button role="menuitem" onclick="avClose();gsGo('etat')">${L('Gérer le site','Manage the site')}</button>`); } } return r; }; }
+{ const a=avMenu; avMenu=function(){ const r=a.apply(this,arguments), m=$('avMenu'); if(m&&gsAdm()){ const s=[...m.querySelectorAll('button')].find(b=>/'settings'/.test(b.getAttribute('onclick')||'')); if(s){ s.setAttribute('onclick',"avClose();gsGo('compte')"); } } return r; }; }

@@ -63,7 +63,7 @@ const I18N = {
   storage_full:'Stockage plein ou indisponible : pensez à exporter en JSON',
   footer:'Projet réalisé en 2026 par Lecertisseur Gautier, alternant Coordinateur Tri Optique · Sibelco Reims',
   unspecified:'Non précisée', locked_tag:'Verrouillé',
-  nav_home:'Accueil', nav_tutos:'Tutos maintenance', nav_cons:'Fiches constructeur', nav_cons2:'Pièces consommables', nav_pres:'Fiches présentation', nav_set:'Paramètres', nav_jeux:'Jeux', nav_flow:'Flowsheet',nav_conv:'Convertisseur',nav_gloss:'Mots-clés / Définitions', nav_profil:'Mon profil', nav_equipe:'Équipe / organigramme', items:'élément(s)',
+  nav_home:'Accueil', nav_tutos:'Tutos maintenance', nav_dep:'Dépannage', nav_cons:'Fiches constructeur', nav_cons2:'Pièces consommables', nav_pres:'Fiches présentation', nav_set:'Paramètres', nav_jeux:'Jeux', nav_flow:'Flowsheet',nav_conv:'Convertisseur',nav_gloss:'Mots-clés / Définitions', nav_profil:'Mon profil', nav_equipe:'Équipe / organigramme', items:'élément(s)',
   welcome:'Bienvenue', your_class:'Votre classe :', ask_level:'Quel est votre niveau sur les trieurs optiques ?',
   confirm_cls:'Je confirme avoir le niveau de cette classe (déclaratif, à valider avec le référent).',
   oblig_title:'Formation obligatoire', oblig_txt:"Vous ne connaissez pas encore les trieurs optiques : terminez d'abord la formation pour débloquer les autres tutoriels.", oblig_go:'Commencer la formation',
@@ -103,7 +103,7 @@ const I18N = {
   storage_full:'Storage full or unavailable: please export to JSON',
   footer:'Project created in 2026 by Lecertisseur Gautier, work-study Optical Sorting Coordinator · Sibelco Reims',
   unspecified:'Not specified', locked_tag:'Locked',
-  nav_home:'Home', nav_tutos:'Maintenance tutorials', nav_cons:'Manufacturer sheets', nav_cons2:'Consumable parts', nav_pres:'Presentation sheets', nav_set:'Settings', nav_jeux:'Games', nav_flow:'Flowsheet',nav_conv:'Converter',nav_gloss:'Keywords / Definitions', nav_profil:'My profile', nav_equipe:'Team / org chart', items:'item(s)',
+  nav_home:'Home', nav_tutos:'Maintenance tutorials', nav_dep:'Troubleshooting', nav_cons:'Manufacturer sheets', nav_cons2:'Consumable parts', nav_pres:'Presentation sheets', nav_set:'Settings', nav_jeux:'Games', nav_flow:'Flowsheet',nav_conv:'Converter',nav_gloss:'Keywords / Definitions', nav_profil:'My profile', nav_equipe:'Team / org chart', items:'item(s)',
   welcome:'Welcome', your_class:'Your class:', ask_level:'What is your level on optical sorters?',
   confirm_cls:'I confirm I have the level of this class (self-declared, to be validated with the referent).',
   oblig_title:'Mandatory training', oblig_txt:'You do not know optical sorters yet: complete the training first to unlock the other tutorials.', oblig_go:'Start training',
@@ -500,6 +500,7 @@ function renderList(){
  POUR UN PICTOGRAMME DIFFERENT SUR UNE RUBRIQUE : changez simplement le dessin de la clé correspondante.
 */
 const ICO={
+ depan:'<path d="M12 3L2.5 20h19z"/><path d="M12 10v4.5M12 17.4h.01"/>',
  custom:'<rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/>',
  bottle:'<path d="M10 2h4v4c0 1.2 2 2 2 4.5V20a2 2 0 0 1-2 2h-4a2 2 0 0 1-2-2v-9.5C8 8 10 7.2 10 6z"/><path d="M8 14h8"/>',
  tutos:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
@@ -820,12 +821,14 @@ document.addEventListener('keydown',e=>{
 })();
 /* photo en grand : toucher une photo d'étape ou de couverture */
 document.addEventListener('click',e=>{
-  const im=e.target.closest&&e.target.closest('#gstep img.gmedia, .tuhd img.tcover'); if(!im) return;
-  const o=document.createElement("div"); o.className="zoomov noprint"; o.innerHTML=`<img alt=""><button class="zoomx" aria-label="${L("Fermer","Close")}">×</button>`; o.querySelector("img").src=im.src;
+  const im=e.target.closest&&e.target.closest('#gstep img.gmedia, .tuhd img.tcover'); if(im) zoomImg(im.src);
+});
+function zoomImg(src){
+  const o=document.createElement("div"); o.className="zoomov noprint"; o.innerHTML=`<img alt=""><button class="zoomx" aria-label="${L("Fermer","Close")}">×</button>`; o.querySelector("img").src=src;
   const close=()=>{ o.remove(); document.removeEventListener('keydown',k); };
   const k=ev=>{ if(ev.key==='Escape') close(); };
   o.addEventListener('click',close); document.addEventListener('keydown',k); document.body.appendChild(o);
-});
+}
 /* valider l'étape i : refusé si l'étape précédente n'est pas validée ; si question : il faut la bonne réponse */
 function gValidate(id,i){
   const t=view(tutos.find(x=>x.id===id)), S=t.steps||[], n=S.length;
@@ -1306,7 +1309,7 @@ function bigCover(o){
 */
 /* ORDRE DES ONGLETS : réglable dans l'onglet Convertisseur (classes 3 et 4) ; navList() renvoie NAV dans l'ordre choisi (NAVORD), les onglets inconnus restent à leur place d'origine à la suite. */
 function navList(){ const si=NAVORD.indexOf('settings'); const pos=k=>{ const i=NAVORD.indexOf(k), j=NAV.findIndex(n=>n[0]===k); return i>=0?i:(si>=0?si-0.5+j*0.001:1e6+j); }; return [...NAV].sort((a,b)=>pos(a[0])-pos(b[0])); }   // onglet nouveau (pas encore dans l'ordre enregistré) : placé juste avant Paramètres
-const NAV=[['home','','nav_home'],['tutos','','nav_tutos'],['constructeur','','nav_cons'],['consommables','','nav_cons2'],['presentation','','nav_pres'],['flowsheet','','nav_flow'],['glossaire','','nav_gloss'],['jeux','','nav_jeux'],['profil','','nav_profil'],['equipe','','nav_equipe'],['settings','','nav_set']];
+const NAV=[['home','','nav_home'],['depan','','nav_dep'],['tutos','','nav_tutos'],['constructeur','','nav_cons'],['consommables','','nav_cons2'],['presentation','','nav_pres'],['flowsheet','','nav_flow'],['glossaire','','nav_gloss'],['jeux','','nav_jeux'],['profil','','nav_profil'],['equipe','','nav_equipe'],['settings','','nav_set']];
 
 navSyncCust();
 /* ===================== ONGLETS PERSONNALISÉS ET « CASES » MODULABLES =====================
@@ -1466,7 +1469,7 @@ function renderHome(){
    ${resumeHTML()}
    <div class="panel gsearch"><input id="gq" type="search" autocomplete="off" placeholder="${esc(L('Rechercher partout : tuto, fiche, mot-clé…','Search everywhere: tutorial, sheet, keyword…'))}" oninput="gSearch(this.value)" aria-label="${esc(L('Recherche globale','Global search'))}"><div id="gres" class="gres" role="list"></div></div>
    ${progHTML(true)}
-   <div class="tiles">${navList().filter(n=>(NAV.slice(1,8).some(m=>m[0]===n[0])||isCust(n[0]))).map(([k,i,l])=>tileHTML(k,l)).join('')}</div>
+   <div class="tiles">${navList().filter(n=>(NAV.slice(1,9).some(m=>m[0]===n[0])||isCust(n[0]))).map(([k,i,l])=>tileHTML(k,l)).join('')}</div>
    `;
   window.scrollTo(0,0);
 }
@@ -2680,13 +2683,9 @@ async function boot(){
 function renderSettings(){
   state.section='settings'; state.view='settings'; $('filters').classList.add('hidden'); buildNav();
   const adm=settings.cls>=3;
-  $('app').innerHTML=`<div class="panel"><h2 style="margin-top:0">${esc(T('nav_set'))}</h2>
-   <div class="row"><span class="cls cls${settings.cls}">${esc(clsL(settings.cls))}</span><span class="meta">${L('Identifiant','Login')} : ${esc(settings.id||'')}</span></div>
-   <p class="meta">${esc(clsD(settings.cls))}</p>
-   ${progHTML(false)}
-   <label>${esc(T('set_name'))}</label><input value="${esc(settings.name)}" oninput="settings.name=this.value;saveSettings();buildNav()">
+  $('app').innerHTML=`<div class="panel"><h3 style="margin-top:0">${L('Mon compte','My account')}</h3>
+   <p class="meta">${L('Identifiant','Login')} : ${esc(settings.id||'')}. ${L('Votre nom, votre photo et votre poste se changent dans','Your name, picture and job are changed in')} <button class="gslk" onclick="go('profil')">${L('Mon profil','My profile')}</button>.</p>
    <label>${esc(T('set_theme'))}</label><select onchange="settings.theme=this.value;saveSettings();applyTheme()">${[['auto','theme_auto'],['light','theme_light'],['dark','theme_dark']].map(([v,l])=>`<option value="${v}" ${v===settings.theme?'selected':''}>${esc(T(l))}</option>`).join('')}</select>
-   <label>${L('Langue','Language')}</label><select onchange="setLang(this.value)">${[['fr','Français'],['en','English']].map(([v,t])=>`<option value="${v}" ${v===lang?'selected':''}>${esc(t)}</option>`).join('')}</select>
    <h3>${L('Mot de passe','Password')}</h3>
    <div class="gs2"><div><label for="np0">${L('Mot de passe actuel','Current password')}</label><input id="np0" type="password" autocomplete="current-password"></div>
    <div><label for="np">${L('Nouveau mot de passe','New password')} (${settings.id==='admin'?ADM_MIN:PW_MIN} ${L('caractères minimum','characters minimum')})</label><input id="np" type="password" autocomplete="new-password"></div></div>
@@ -4427,7 +4426,7 @@ function loadModelViewer(){
 // poi = points de la visite guidée : [y, z (hauteur), angle horizontal°, angle vertical°, distance m, x facultatif] en coordonnées Blender de la machine
 // version des fichiers 3D : ajoutée à leur adresse (…glb?v=67) pour que les navigateurs prennent tout de suite la nouvelle version
 // (GitHub les garde 10 min en cache). Mise à jour automatiquement par maj-version.ps1, en même temps que sw.js.
-const APP_VER = 'v126';
+const APP_VER = 'v127';
 const M3D_LIST=[
  // Redwave 1500 CXF 3W II (RW1405 / RW1406, Reims) : modèle refait d'après le plan coté 01-0000186_04 et la description technique CXF/CX
  {id:'redwave', file:'modeles3d/redwave.glb', col:'#d7261e', name:'Redwave 1500 CXF', orbit:'35deg 62deg auto',
@@ -4580,6 +4579,21 @@ function m3dTechBody(k,m){
     <p><b>${L('Points forts','Strengths')} :</b></p><ul class="m3dplus">${h.plus.map(p=>`<li>${esc(L(...p))}</li>`).join('')}</ul>
     <p class="m3dbut"><b>${L('Objectif','Goal')} :</b> ${esc(L(...h.but))}</p>`;
 }
+/* ===== PHOTO « CE QUE LA MACHINE VOIT » (page d'accueil, cartes des 4 technologies : anim.js, techHTML) =====
+   Une photo par technologie, ajoutée ou retirée par les classes 3 et 4. Gardées sous VUKEY { vis : image } ('' = photo retirée),
+   sauvegardées et publiées avec le reste du site. */
+const VUKEY='sibelco_vues_v1';
+const vuAll=()=>{ try{ const r=JSON.parse(localStorage.getItem(VUKEY)); if(r&&typeof r==='object'&&!Array.isArray(r)) return r; }catch(e){} return {}; };
+function vuPut(id,v){
+  if(!canEditTutos()){ toast(T('need_cls3')); return false; }
+  const a=vuAll(); a[id]=v;
+  try{ localStorage.setItem(VUKEY,JSON.stringify(a)); }catch(e){ toast(T('storage_full')); return false; }
+  try{ bkSchedule(); }catch(e){}
+  const g=document.querySelector('.sl-tgrid'); if(g&&window.slTechCards) g.innerHTML=slTechCards();   // sans redessiner toute la page
+  return true;
+}
+function vuPick(inp,id){ const f=inp.files&&inp.files[0]; if(f) readImg(f,1100,.75,u=>{ if(vuPut(id,u)) toast(L('Photo ajoutée. Visible par tous après « Publier ».','Picture added. Visible to everyone after “Publish”.')); }); }
+async function vuDel(id){ if(await askOk(L('Retirer cette photo ?','Remove this picture?'))&&vuPut(id,'')) toast(L('Photo retirée','Picture removed')); }
 // ===== Visite guidée =====
 function m3dTour(i){
   const m=M3D_LIST.find(x=>x.id===M3DS.brand)||M3D_LIST[0]; i=Math.max(0,Math.min(M3D_TOUR.length-1,i)); M3DS.tour=i;
@@ -4945,7 +4959,7 @@ function m3Start(){
  dans la copie de secours ni dans le fichier .json (trop volumineux). Et chaque appareil a SES données : pour partager
  des tutos entre téléphones, utilisez la sauvegarde en fichier (ou un vrai serveur, non prévu ici).
  ============================================================================ */
-const BK_KEYS=[SITE_KEY,'sibelco_annuaire_v1','sibelco_interv_v1',RMKEY,GIKEY,TDKEY,CVKEY,TPKEY,LBLKEY,NAVKEY,FHKEY,FNKEY,FLKEY,FZKEY,GLKEY,GLEKEY,M3_TXT_KEY,KEY,UKEY,FKEY,SKEY,GSKEY,G2KEY,LANG_KEY,'sibelco_last_export','sibelco_machcfg_v1','sibelco_bg_v1','sibelco_adm_v1'];  // données à protéger
+const BK_KEYS=[SITE_KEY,VUKEY,'sibelco_annuaire_v1','sibelco_interv_v1',RMKEY,GIKEY,TDKEY,CVKEY,TPKEY,LBLKEY,NAVKEY,FHKEY,FNKEY,FLKEY,FZKEY,GLKEY,GLEKEY,M3_TXT_KEY,KEY,UKEY,FKEY,SKEY,GSKEY,G2KEY,LANG_KEY,'sibelco_last_export','sibelco_machcfg_v1','sibelco_bg_v1','sibelco_adm_v1'];  // données à protéger
 const LAST_EXPORT='sibelco_last_export';
 /* ---------- MOTEUR DE SAUVEGARDE ----------
  Base IndexedDB « sibelco_backup », magasin « kv » :
@@ -4996,7 +5010,7 @@ function bkClean(data){
   const out={};
   Object.keys(data||{}).forEach(k=>{
     if(!BK_KEYS.includes(k)||typeof data[k]!=='string') return;
-    if([KEY,FKEY,GLKEY,CVKEY,UKEY].includes(k)){
+    if(k===UKEY||SH_ARR.includes(k)){
       let a; try{ a=JSON.parse(data[k]); }catch(e){ return; } if(!Array.isArray(a)) return;
       a=a.filter(it=>it&&typeof it==='object'&&(k===UKEY?validId(it.id):(it.id===undefined||safeId(it.id))));
       out[k]=JSON.stringify(a);
@@ -5042,7 +5056,7 @@ async function askPersist(){ try{ if(navigator.storage&&navigator.storage.persis
      Après le rechargement, un bandeau résume ce qui a été fait (sessionStorage 'sibelco_sync_msg').
    - Si le stockage est plein pendant la fusion, TOUT est annulé (les anciennes données restent intactes).
  ============================================================================ */
-const SH_ARR=[KEY,FKEY,GLKEY,CVKEY], SH_OBJ=[LBLKEY,NAVKEY,FHKEY,FNKEY,FLKEY,FZKEY,M3_TXT_KEY,TPKEY,GIKEY,SITE_KEY,'sibelco_annuaire_v1'], SH_HASH='sibelco_shared_hash', SH_IDS='sibelco_shared_ids_v1';
+const SH_ARR=[KEY,FKEY,GLKEY,CVKEY], SH_OBJ=[LBLKEY,NAVKEY,FHKEY,FNKEY,FLKEY,FZKEY,M3_TXT_KEY,TPKEY,GIKEY,VUKEY,SITE_KEY,'sibelco_annuaire_v1'], SH_HASH='sibelco_shared_hash', SH_IDS='sibelco_shared_ids_v1';
 const SH_PREV='sibelco_shared_prev_v1', SH_COPY=[KEY,FKEY], SYNC_MSG='sibelco_sync_msg';   // SH_COPY = listes où un conflit garde une copie locale
 const shHash=t=>{ let h=5381; for(let i=0;i<t.length;i++) h=((h<<5)+h+t.charCodeAt(i))|0; return t.length+':'+h; };
 async function sharedSync(){
@@ -5202,19 +5216,18 @@ const fmtD=t=>t?new Date(+t).toLocaleString(lang,{dateStyle:'short',timeStyle:'s
     rs();
     const adm=settings.cls>=3;
     $('app').insertAdjacentHTML('beforeend',`<div class="panel" id="safepanel"><h3 style="margin-top:0">${L('Sauvegarde des données','Data backup')}</h3>
-      <p class="meta">${L('Les tutos sont enregistrés sur CET appareil. Une copie de secours automatique est faite, mais gardez aussi un fichier de sauvegarde.','Tutorials are stored on THIS device. An automatic safety copy is made, but also keep a backup file.')}</p>
+      <p class="meta">${L('Tout est enregistré sur cet appareil. S’il tombe en panne, seul un fichier de sauvegarde rangé ailleurs permet de tout récupérer.','Everything is stored on this device. If it breaks down, only a backup file stored elsewhere can recover it.')}</p>
       <div id="safest" class="meta" style="display:block;line-height:1.9">…</div>
       ${adm?gsBackupHTML():''}</div>`);
     (async()=>{
-      let per=false, use='', snap=null;
+      let per=false, snap=null;
       try{ per=!!(navigator.storage&&navigator.storage.persisted&&await navigator.storage.persisted()); }catch(e){}
-      try{ const es=await navigator.storage.estimate(); use=(es.usage/1048576).toFixed(1)+' Mo / '+(es.quota/1048576/1024).toFixed(1)+' Go'; }catch(e){}
       try{ snap=await bkGet(); }catch(e){}
       const el=$('safest'); if(!el) return;
       el.innerHTML=`<div>${per?'<b class="stok">OK</b>':'<b class="stko">!</b>'} ${L('Protection du navigateur','Browser protection')} : <b>${per?L('activée (non effaçable automatiquement)','on (not auto-erased)'):L('non accordée','not granted')}</b>${per?'':` <button class="small" onclick="askPersist().then(()=>renderSettings())">${L('Activer','Enable')}</button>`}</div>
         <div>${snap?'<b class="stok">OK</b>':'<b class="stko">!</b>'} ${L('Copie de secours automatique','Automatic safety copy')} : <b>${snap?fmtD(snap.ts):L('aucune pour l’instant','none yet')}</b></div>
         <div>${localStorage.getItem(LAST_EXPORT)?'<b class="stok">OK</b>':'<b class="stko">!</b>'} ${L('Dernière sauvegarde en fichier','Last backup file')} : <b>${fmtD(localStorage.getItem(LAST_EXPORT))}</b></div>
-        ${use?`<div>${L('Espace utilisé','Space used')} : ${use}</div>`:''}${lsGaugeHTML()}`;
+        ${lsGaugeHTML()}`;
     })();
   };
 })();
@@ -5225,18 +5238,18 @@ const fmtD=t=>t?new Date(+t).toLocaleString(lang,{dateStyle:'short',timeStyle:'s
 const LS_QUOTA=5*1024*1024;   // en caractères (limite la plus courante)
 function lsUsage(){ let n=0; try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); n+=k.length+(localStorage.getItem(k)||'').length; } }catch(e){} return n; }
 function lsTop(nb){ const a=[]; try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); a.push([k,(localStorage.getItem(k)||'').length]); } }catch(e){} return a.sort((x,y)=>y[1]-x[1]).slice(0,nb); }
-const LS_NAMES={[KEY]:['Tutoriels','Tutorials'],[FKEY]:['Fiches','Sheets'],[TPKEY]:['Photos d’accueil','Home photos'],[UKEY]:['Comptes','Accounts'],[GIKEY]:['Images du jeu','Game images'],[NAVKEY]:['Menu','Menu'],[GLKEY]:['Glossaire','Glossary'],[SITE_KEY]:['Réglages et photo du site','Site settings and picture'],sibelco_machcfg_v1:['Machines et sites','Machines and sites']};
+const LS_NAMES={[KEY]:['Tutoriels','Tutorials'],[FKEY]:['Fiches','Sheets'],[TPKEY]:['Photos d’accueil','Home photos'],[UKEY]:['Comptes','Accounts'],[GIKEY]:['Images du jeu','Game images'],[VUKEY]:['Photos « Ce que la machine voit »','“What the machine sees” pictures'],[NAVKEY]:['Menu','Menu'],[GLKEY]:['Glossaire','Glossary'],[SITE_KEY]:['Réglages et photo du site','Site settings and picture'],sibelco_machcfg_v1:['Machines et sites','Machines and sites']};
 function lsGaugeHTML(){
   const u=lsUsage(), p=Math.min(100,Math.round(u/LS_QUOTA*100)), col=p>=90?'#c62828':p>=75?'#ef6c00':'#2e7d32';
   const top=lsTop(12).filter(([k])=>LS_NAMES[k]).slice(0,3).map(([k,n])=>`${esc(LS_NAMES[k]?L(...LS_NAMES[k]):k)} ${(n/1048576).toFixed(2)} Mo`).join(' · ');
   return `<div style="margin-top:6px">${p>=75?'<b class="stko">!</b>':'<b class="stok">OK</b>'} ${L('Stockage des tutos / fiches / photos','Storage for tutorials / sheets / photos')} : <b>${(u/1048576).toFixed(2)} Mo / ${(LS_QUOTA/1048576).toFixed(0)} Mo (${p} %)</b>
     <div style="height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:4px 0;max-width:420px"><div style="height:100%;width:${p}%;background:${col}"></div></div>
-    <span style="font-size:.85em">${L('Plus gros','Largest')} : ${top}</span>
+    ${p>=60?`<span style="font-size:.85em">${L('Plus gros','Largest')} : ${top}</span>`:''}
     ${p>=75?`<div class="box danger" style="margin-top:6px">${L('Le stockage est presque plein : retirez des photos inutiles ou supprimez d’anciens tutos, sinon les prochains enregistrements échoueront.','Storage is almost full: remove unneeded photos or delete old tutorials, otherwise next saves will fail.')}</div>`:''}</div>`;
 }
 (function(){
   let warned=false;
-  const chk=()=>{ if(!warned&&lsUsage()>LS_QUOTA*0.8){ warned=true; setTimeout(()=>toast(L('Attention : stockage presque plein (Paramètres > Sauvegarde des données)','Warning: storage almost full (Settings > Data backup)')),2800); } };
+  const chk=()=>{ if(!warned&&lsUsage()>LS_QUOTA*0.8){ warned=true; setTimeout(()=>toast(L('Attention : stockage presque plein (Paramètres > Sauvegardes)','Warning: storage almost full (Settings > Backups)')),2800); } };
   const a=save, b=saveFiches; save=function(){ a(); chk(); }; saveFiches=function(){ b(); chk(); };
 })();
 /* EXPLICATION SUPPLÉMENTAIRE : PREMIERS APPELS AU CHARGEMENT
@@ -5615,8 +5628,7 @@ function valPanelHTML(){
     <p class="meta">${tutos.filter(t=>t.status==='valide').length} ${L('validé(s)','validated')} · ${todo.length} ${L('à valider','to validate')} · ${tutos.filter(t=>!(t.steps||[]).length).length} ${L('vide(s)','empty')}</p>
     ${todo.length?`<div class="vallist">${todo.map(t=>`<button class="valit" onclick="openTuto('${t.id}')"><b>${esc(view(t).title)}</b><span class="meta">${esc(machineL(t.machine))} · ${T('steps_n',(t.steps||[]).length)} · ${esc(statusL(t.status))}${t.author?' · '+esc(t.author):''}</span></button>`).join('')}</div>`:`<p>${L('Tous les tutos sont validés.','All tutorials are validated.')}</p>`}
     ${isAdmin()?`<label class="bgopt" style="margin-top:12px"><input type="checkbox" ${cfg.onlyValid?'checked':''} onchange="siteSet({onlyValid:this.checked});toast(this.checked?L('Les techniciens ne voient plus que les tutos validés','Technicians now only see validated tutorials'):L('Les techniciens voient aussi les tutos non validés (avec un avertissement)','Technicians also see non-validated tutorials (with a warning)'))"> ${L('Les classes 0 à 2 ne voient que les tutos validés','Classes 0 to 2 only see validated tutorials')}</label>
-    <p class="meta">${L('À activer une fois les tutos importants validés (dont la formation obligatoire). Le réglage part dans donnees.json avec « Exporter pour le site ».','Turn on once the important tutorials are validated (including mandatory training). The setting is included in donnees.json with “Export for the site”.')}</p>`:''}
-    <div class="row" style="margin-top:10px"><button onclick="renderQR()">${L('QR codes des machines','Machine QR codes')}</button></div></div>`;
+    <p class="meta">${L('À activer une fois les tutos importants validés (dont la formation obligatoire). Visible par tous après « Publier ».','Turn on once the important tutorials are validated (including mandatory training). Applies to everyone after “Publish”.')}</p>`:''}</div>`;
 }
 (function(){ const rs=renderSettings; renderSettings=function(){ rs(); if(canEditTutos()){ const s=$('logpanel')||$('bgpanel')||$('safepanel'); const h=valPanelHTML(); if(s) s.insertAdjacentHTML('beforebegin',h); else $('app').insertAdjacentHTML('beforeend',h); } }; })();
 
@@ -5953,18 +5965,17 @@ async function siteKeyForget(){
 }
 function secPanel(){
   const k = siteKey(), adm = isAdmin();
-  const etat = SITE_LOCK === 'nokey' ? `<div class="box danger">${L('Les données du site sont chiffrées : saisissez la clé du site (demandez-la à votre référent ou à l’administrateur).','The site data is encrypted: enter the site key (ask your referent or the administrator).')}</div>`
+  const etat = SITE_LOCK === 'nokey' ? `<div class="box danger">${L('Aucune clé sur cet appareil : demandez-la à votre référent ou à l’administrateur.','No key on this device: ask your referent or the administrator.')}</div>`
     : SITE_LOCK === 'bad' ? `<div class="box danger">${L('La clé enregistrée ne correspond pas au fichier du site : vérifiez-la.','The saved key does not match the site file: check it.')}</div>`
     : k ? `<p class="meta">${L('Une clé est enregistrée sur cet appareil : le fichier partagé est lu et','A key is saved on this device: the shared file is read and')} ${adm ? L('exporté chiffré.','exported encrypted.') : L('déchiffré ici.','decrypted here.')}</p>`
     : `<p class="meta">${L('Aucune clé : le fichier donnees.json publié sur GitHub est lisible par tout le monde (annuaire, tutos, fiches).','No key: the donnees.json file published on GitHub is readable by anyone (directory, tutorials, sheets).')}</p>`;
-  return `<div class="panel" id="secpanel"><h3 style="margin-top:0">${L('Sécurité des données','Data security')}</h3>
-    <p>${L('Le fichier partagé donnees.json est public sur GitHub. Avec une <b>clé du site</b>, il est <b>chiffré</b> (AES-256) : sans la clé, personne ne peut lire l’annuaire, les tutos ni les fiches.','The shared donnees.json file is public on GitHub. With a <b>site key</b> it is <b>encrypted</b> (AES-256): without the key nobody can read the directory, tutorials or sheets.')}</p>
+  return `<div class="panel" id="secpanel"><h3 style="margin-top:0">${L('Clé du site','Site key')}</h3>
+    <p>${L('Le contenu publié est sur Internet. Cette clé le rend illisible pour les personnes extérieures.','The published content is on the Internet. This key makes it unreadable to outsiders.')}</p>
     ${etat}
-    <label for="secKey">${L('Clé du site (10 caractères minimum, la même sur tous les appareils)','Site key (at least 10 characters, the same on every device)')}</label>
+    <label for="secKey">${L('10 caractères minimum, la même sur tous les appareils','At least 10 characters, the same on every device')}</label>
     <input id="secKey" type="password" autocomplete="off" value="${esc(k)}" placeholder="${esc(L('ex. une phrase que seule l’équipe connaît','e.g. a sentence only the team knows'))}">
     <div class="row" style="gap:6px;margin-top:8px"><button class="primary" onclick="siteKeySave()">${L('Enregistrer la clé sur cet appareil','Save the key on this device')}</button>${k ? `<button class="danger" onclick="siteKeyForget()">${L('Retirer la clé','Remove the key')}</button>` : ''}</div>
-    <p class="meta">${L('Ne donnez la clé que de vive voix ou par Teams, jamais dans un tuto ni sur GitHub. Si elle est perdue : choisissez-en une nouvelle, réexportez donnees.json et donnez-la à tous.','Only give the key in person or via Teams, never in a tutorial or on GitHub. If it is lost: choose a new one, re-export donnees.json and give it to everyone.')}</p>
-    <p class="meta">${L('Autres protections : mots de passe de 8 caractères minimum protégés par PBKDF2 (310 000 itérations), blocage progressif après 3 erreurs (jusqu’à 15 min), déconnexion automatique après 30 min sans activité.','Other protections: passwords of at least 8 characters protected by PBKDF2 (310,000 iterations), progressive lock after 3 errors (up to 15 min), automatic logout after 30 min of inactivity.')}</p></div>`;
+    <p class="meta">${L('Ne donnez la clé que de vive voix ou par Teams, jamais dans un tuto ni sur GitHub. Si elle est perdue : choisissez-en une nouvelle, publiez de nouveau et donnez-la à tous.','Only give the key in person or via Teams, never in a tutorial or on GitHub. If it is lost: choose a new one, publish again and give it to everyone.')}</p></div>`;
 }
 (function(){ const r = renderSettings; renderSettings = function(){ const x = r.apply(this, arguments);
   const a = $('apppanel') || $('safepanel'); const h = secPanel();
@@ -5989,7 +6000,7 @@ setInterval(() => {
 function bootDone(){ document.documentElement.classList.remove('boot'); }
 (function(){ const a = authShell; authShell = function(){ const x = a.apply(this, arguments); bootDone(); return x; }; })();
 (function(){ const e = window.enter; window.enter = function(){ sessTouch(); const x = e.apply(this, arguments); bootDone();
-  if (SITE_LOCK) setTimeout(() => toast(SITE_LOCK === 'bad' ? L('Clé du site incorrecte : Paramètres > Sécurité des données','Wrong site key: Settings > Data security') : L('Données du site chiffrées : saisissez la clé dans Paramètres > Sécurité des données','Site data is encrypted: enter the key in Settings > Data security')), 900);
+  if (SITE_LOCK) setTimeout(() => toast(SITE_LOCK === 'bad' ? L('Clé du site incorrecte : Paramètres, « Clé du site »','Wrong site key: Settings, “Site key”') : L('Données du site chiffrées : saisissez la clé dans Paramètres, « Clé du site »','Site data is encrypted: enter the key in Settings, “Site key”')), 900);
   return x; }; })();
 
 /* PAS D'ENREGISTREMENT DE LA PAGE AU CLAVIER : Ctrl + S (Cmd + S sur Mac) ne propose plus « Enregistrer la page sous… ».

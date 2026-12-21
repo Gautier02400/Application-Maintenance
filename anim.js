@@ -79,16 +79,24 @@ function siteNm() { try { return window.mxSite ? window.mxSite().name : 'Reims';
       '<div class="sl-mview"><div class="sl-mload">' + tr('Chargement de la machine 3D…', 'Loading the 3D machine…') + '</div></div>' +
       '</div></div></section>';
   }
+  // les 4 cartes, avec la photo de chaque technologie (vuPick / vuDel : app.js)
+  function techCards() {
+    var V = vuAll(), ed = canEditTutos();
+    return parts().filter(function (x) { return x.tech; }).map(function (x) {
+      var o = pt(x), src = imgUrl(V[x.id]);
+      return '<div class="sl-tc">' + (src ? '<button type="button" class="sl-tpic" onclick="zoomImg(this.firstChild.src)" aria-label="' + tr('Agrandir la photo', 'Enlarge the picture') + '"><img src="' + src + '" alt="' + esc(tr('Ce que la machine voit', 'What the machine sees') + ' : ' + o.t) + '"></button>' : '') +
+        '<button type="button" class="sl-tcard" onclick="go(\'presentation\')"><b>' + esc(o.t) + '</b><span class="sl-ts">' + esc(o.s || '') + '</span>' +
+        '<span class="sl-tpills">' + o.d.map(function (d) { return '<i>' + esc(d) + '</i>'; }).join('') + '</span></button>' +
+        (ed ? '<div class="sl-ted noprint"><label class="btn small">' + (src ? tr('Changer', 'Change') : tr('Ajouter une photo', 'Add a picture')) + '<input type="file" accept="image/*" class="hidden" onchange="vuPick(this,\'' + x.id + '\')"></label>' +
+          (src ? '<button type="button" class="small danger" onclick="vuDel(\'' + x.id + '\')">' + tr('Retirer', 'Remove') + '</button>' : '') + '</div>' : '') + '</div>';
+    }).join('');
+  }
+  window.slTechCards = techCards;
   function techHTML() {
-    var T4 = parts().filter(function (x) { return x.tech; }); if (!T4.length) return '';
+    var h = techCards(); if (!h) return '';
     return '<section class="sl-tech"><div class="sl-in"><p class="sl-k">' + tr('Les 4 technologies', 'The 4 technologies') + '</p>' +
       '<h2 class="sl-h2 dark">' + tr('Ce que la machine', 'What the machine') + ' <em>' + tr('voit', 'sees') + '</em></h2>' +
-      '<div class="sl-tgrid">' + T4.map(function (x) {
-        var o = pt(x);
-        return '<button type="button" class="sl-tcard" style="--c:' + techCol(x.id) + '" onclick="go(\'presentation\')"><span class="sl-tdot"></span>' +
-          '<b>' + esc(o.t) + '</b><span class="sl-ts">' + esc(o.s || '') + '</span>' +
-          '<span class="sl-tpills">' + o.d.map(function (d) { return '<i>' + esc(d) + '</i>'; }).join('') + '</span></button>';
-      }).join('') + '</div></div></section>';
+      '<div class="sl-tgrid">' + h + '</div></div></section>';
   }
 
   /* ---------- PROCESS : le parcours complet du verre, le même pour tous les sites (seul le nom du site change) ---------- */
@@ -399,8 +407,9 @@ function siteNm() { try { return window.mxSite ? window.mxSite().name : 'Reims';
 
   /* ---------- Bandeau bleu en tête de chaque onglet (même style que la carte « Bienvenue ») ----------
      On reprend le titre de la page (et ses boutons s'il y en a peu), on ajoute un petit compteur. */
-  var PB_VIEWS = { list: 1, fiches: 1, gloss: 1, jeux: 1, flow: 1, profil: 1, settings: 1, equipe: 1, conv: 1, custom: 1 };
+  var PB_VIEWS = { list: 1, depan: 1, fiches: 1, gloss: 1, jeux: 1, flow: 1, profil: 1, settings: 1, equipe: 1, conv: 1, custom: 1 };
   function pageBanner() {
+    if (document.body.classList.contains('nolog')) return;   // page de connexion : pas de bandeau
     if (app.querySelector('.homehd') || app.querySelector('.pbanner')) return;
     var st = (typeof state !== 'undefined' && state) || {}, sec = st.section || '', v = st.view || '';
     if (!PB_VIEWS[v]) return;
@@ -426,7 +435,7 @@ function siteNm() { try { return window.mxSite ? window.mxSite().name : 'Reims';
     }
     var icon = '';   // plus de grande icône en fond du bandeau
     var b = document.createElement('section'); b.className = 'pbanner';
-    b.innerHTML = icon + '<div class="pb-txt"><p class="pb-eye">Sibelco · ' + esc(siteNm()) + '</p><h2>' + esc(title) + '</h2>' + (sub ? '<p class="pb-sub">' + esc(sub) + '</p>' : '') + '</div>' + (right.length ? '<div class="pb-right"></div>' : '');
+    b.innerHTML = icon + '<div class="pb-txt"><h2>' + esc(title) + '</h2>' + (sub ? '<p class="pb-sub">' + esc(sub) + '</p>' : '') + '</div>' + (right.length ? '<div class="pb-right"></div>' : '');
     var pr = b.querySelector('.pb-right'); right.forEach(function (c) { pr.appendChild(c); });
     kill.forEach(function (k) { if (k.parentNode) k.parentNode.removeChild(k); });
     app.insertBefore(b, app.firstChild);
@@ -443,7 +452,7 @@ function siteNm() { try { return window.mxSite ? window.mxSite().name : 'Reims';
     if (key === lastKey) return; var first = lastKey === null; lastKey = key;
     // bandeau de l'onglet : animation d'entrée (photo qui se pose, trait qui se dessine, chiffres qui défilent)
     var pb = app.querySelector('.pbanner');
-    if (pb && !RM) {
+    if (false) {   // v127 : plus d'animation d'entrée du bandeau
       if (!pb.querySelector('.pb-sheen')) { var sh = document.createElement('span'); sh.className = 'pb-sheen'; pb.appendChild(sh); }
       pb.classList.remove('pb-anim'); void pb.offsetWidth; pb.classList.add('pb-anim');
       pb.querySelectorAll('.pb-stats b').forEach(function (el) {
@@ -453,7 +462,7 @@ function siteNm() { try { return window.mxSite ? window.mxSite().name : 'Reims';
         (function step(t) { var k = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - k, 3); el.textContent = String(Math.round(to * e)); if (k < 1) requestAnimationFrame(step); })(t0);
       });
     }
-    if (RM || first) return;
+    return;   // v127 : les pages s'affichent directement, sans défilé
     var bar = document.getElementById('pgbar');
     if (!bar) { bar = document.createElement('div'); bar.id = 'pgbar'; document.body.appendChild(bar); }
     bar.classList.remove('go'); void bar.offsetWidth; bar.classList.add('go');

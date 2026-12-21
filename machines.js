@@ -507,11 +507,12 @@
   if (!NAV.some(n => n[0] === 'machines')) NAV.splice(Math.max(1, NAV.findIndex(n => n[0] === 'tutos') + 1), 0, ['machines', '', 'nav_mach']);
   // ORDRE DU MENU (si l'ordre n'a pas encore été personnalisé avec « Par machine ») :
   // Accueil | MON SITE : Par machine, Flowsheet | DOCUMENTATION : Tutos, Fiches constructeur, Pièces consommables, Fiches présentation | APPRENDRE : Mots-clés, Jeux | OUTILS
-  const ORDER = ['home', 'machines', 'flowsheet', 'tutos', 'constructeur', 'consommables', 'presentation', 'glossaire', 'jeux', 'convertisseur'];
+  const ORDER = ['home', 'depan', 'machines', 'flowsheet', 'tutos', 'constructeur', 'consommables', 'presentation', 'glossaire', 'jeux', 'convertisseur'];
   if (typeof NAVORD !== 'undefined' && !NAVORD.includes('machines')) {
     const rest = NAVORD.filter(k => !ORDER.includes(k) && k !== 'settings');
     NAVORD.splice(0, NAVORD.length, ...ORDER, ...rest, 'settings');
   }
+  if (typeof NAVORD !== 'undefined' && NAVORD.length && !NAVORD.includes('depan')) NAVORD.splice(NAVORD.indexOf('home') + 1, 0, 'depan');   // ordre déjà personnalisé : Dépannage juste après Accueil
   ORDER.slice().reverse().forEach(k => { const i = NAV.findIndex(n => n[0] === k); if (i > 0) NAV.splice(1, 0, NAV.splice(i, 1)[0]); });
   const GROUPS = { machines: () => L('Mon site', 'My site') + ' · ' + curSite().name, tutos: () => L('Documentation', 'Documentation'), glossaire: () => L('Apprendre', 'Learn'), convertisseur: () => L('Outils', 'Tools') };
   const ni0 = window.navItems;
