@@ -10,10 +10,10 @@
 // Nom du cache. IMPORTANT : à chaque fois que vous modifiez index.html, app.js, style.css (ou un autre fichier de la liste),
 // changez ce numéro pour que les appareils affichent « Nouvelle version disponible ».
 // Le plus simple : lancez le script  maj-version.ps1  (clic droit > Exécuter avec PowerShell) qui augmente le numéro tout seul.
-const CACHE = 'tutos-maintenance-v125';
+const CACHE = 'tutos-maintenance-v126';
 
 // Fichiers de l'appli à mettre en cache dès l'installation (ils doivent tous exister dans le dossier).
-const FILES = ['./', './index.html', './style.css', './design.css', './app.js', './machines.js', './anim.js', './manifest.webmanifest',
+const FILES = ['./', './index.html', './style.css', './design.css', './app.js', './machines.js', './gestion.js', './anim.js', './manifest.webmanifest',
   './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 // Fichiers OPTIONNELS : mis en cache si présents. Si l'un d'eux manque (flowsheet retiré, pas de bibliothèque locale...),
@@ -27,18 +27,11 @@ const OPTIONAL = [
   './fond-verre.jpg',
   // Images 3D du process (rendus Blender)
   './img/process/process-01.jpg', './img/process/process-02.jpg', './img/process/process-03.jpg', './img/process/process-04.jpg', './img/process/process-05.jpg', './img/process/process-06.jpg', './img/process/process-07.jpg', './img/process/process-08.jpg', './img/process/process-09.jpg', './img/process/process-10.jpg',
-  // Copies locales des bibliothèques (dossier lib/, facultatif : sinon on passe par le CDN ci-dessous)
+  // Copies locales des bibliothèques (dossier lib/)
   './lib/pdf.min.js', './lib/pdf.worker.min.js', './lib/jszip.min.js', './lib/qrcode.min.js',
   // Visionneuse 3D et modèles Blender (.glb)
   './lib/model-viewer.min.js', './modeles3d/redwave.glb', './modeles3d/binder-clarity.glb', './modeles3d/mogensen.glb'];
 
-// Bibliothèques externes : pdf.js (affichage des PDF) et JSZip (lecture des PowerPoint .pptx).
-// Mises en cache "si possible" : si Internet manque pendant l'installation, ça ne bloque pas l'appli.
-const CDN = [
-  'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js',
-  'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js',
-  'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js'
-];
 
 // Au-delà de ce délai sans réponse d'Internet (réseau d'usine lent, wifi faible), on sert la copie du cache.
 const NETWORK_TIMEOUT_MS = 4000;
@@ -48,7 +41,7 @@ const NETWORK_TIMEOUT_MS = 4000;
 self.addEventListener('install', e => {
   e.waitUntil(
     caches.open(CACHE)
-      .then(c => c.addAll(FILES).then(() => Promise.allSettled(OPTIONAL.concat(CDN).map(u => c.add(u)))))
+      .then(c => c.addAll(FILES).then(() => Promise.allSettled(OPTIONAL.map(u => c.add(u)))))
       .then(() => self.skipWaiting())
   );
 });
@@ -61,9 +54,9 @@ self.addEventListener('activate', e => {
   );
 });
 
-// On ne garde en cache QUE les fichiers de l'appli (même site) et les 3 bibliothèques ci-dessus.
+// On ne garde en cache QUE les fichiers de l'appli (même site).
 // Tout le reste (sites externes, liens ouverts depuis l'appli...) passe directement par Internet : le cache ne grossit pas sans fin.
-const cacheable = url => url.origin === self.location.origin || CDN.includes(url.href);
+const cacheable = url => url.origin === self.location.origin;
 
 // REQUETES : "réseau d'abord, avec délai limite".
 //   - Internet répond vite : on sert la version la plus récente et on en garde une copie.

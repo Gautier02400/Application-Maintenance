@@ -363,6 +363,19 @@ function askOk(msg){
   });
 }
 
+/* askVal(message, {type, ph, ok}) : même boîte avec un champ à remplir (Promise -> texte saisi, ou null si annulé). */
+function askVal(msg,o){
+  o=o||{};
+  return new Promise(res=>{
+    const d=document.createElement('div'); d.className='askbg';
+    d.innerHTML='<form class="askbox" role="dialog" aria-modal="true"><label for="askIn">'+esc(msg)+'</label><input id="askIn" type="'+(o.type||'text')+'" autocomplete="'+(o.type==='password'?'off':'on')+'" placeholder="'+esc(o.ph||'')+'"><div class="askbt"><button type="button" data-c>'+L('Annuler','Cancel')+'</button><button class="primary">'+esc(o.ok||'OK')+'</button></div></form>';
+    const end=v=>{ d.remove(); document.removeEventListener('keydown',kd,true); res(v); }, kd=e=>{ if(e.key==='Escape'){ e.stopPropagation(); end(null); } };
+    d.querySelector('[data-c]').onclick=()=>end(null);
+    d.querySelector('form').onsubmit=e=>{ e.preventDefault(); end(d.querySelector('input').value); };
+    document.addEventListener('keydown',kd,true); document.body.appendChild(d); d.querySelector('input').focus();
+  });
+}
+
 /* Tutos SUPPRIMÉS sur cet appareil (TDKEY) : ils ne reviennent plus quand donnees.json est fusionné (voir sharedSync plus bas). */
 const TDKEY='sibelco_tutos_deleted_v1';
 const lsArr=k=>{ try{ const a=JSON.parse(localStorage.getItem(k)); return Array.isArray(a)?a:[]; }catch(e){ return []; } };
@@ -738,7 +751,7 @@ function mediaHTML(s){
   if(s.img) h+=`<img class="gmedia" src="${imgUrl(s.img)}" alt="">`;
   if(s.video&&s.video.key) h+=`<video class="gmedia" id="gvid" controls playsinline preload="metadata"></video><div class="meta hidden" id="gvidko">${L('Vidéo indisponible sur cet appareil (les vidéos ne sont pas incluses dans l’export .json).','Video not available on this device (videos are not included in the .json export).')}</div>`;
   const u=(s.vurl||'').trim(), y=ytId(u);
-  if(y) h+=`<iframe class="gmedia" style="width:100%;aspect-ratio:16/9;border:0" src="https://www.youtube.com/embed/${y}" allowfullscreen loading="lazy"></iframe>`;
+  if(y) h+=`<iframe class="gmedia" style="width:100%;aspect-ratio:16/9;border:0" src="https://www.youtube-nocookie.com/embed/${y}" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy"></iframe>`;
   else if(/^https?:\/\//i.test(u)) h+=`<video class="gmedia" src="${esc(u)}" controls playsinline preload="metadata"></video>`;
   return h;
 }
@@ -1079,14 +1092,14 @@ async function saveJsonFile(name,txt,msg){
     if(window.showSaveFilePicker){
       const h=await showSaveFilePicker({suggestedName:name,id:name.replace(/\.json$/,''),types:[{description:'JSON',accept:{'application/json':['.json']}}]});
       const w=await h.createWritable(); await w.write(txt); await w.close();
-      toast(msg); return;
+      toast(msg); return true;
     }
-  }catch(e){ if(e&&e.name==='AbortError') return; }
+  }catch(e){ if(e&&e.name==='AbortError') return false; }
   const blob=new Blob([txt],{type:'application/json'});
   const url=URL.createObjectURL(blob);
   const a=document.createElement('a'); a.href=url; a.download=name;
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),2000);
-  toast(msg);
+  toast(msg); return true;
 }
 function exportJSON(){ return siteExport(); }   // le bouton « Exporter » produit donnees.json (tout le contenu partagé)
 function importJSON(ev){
@@ -1514,9 +1527,12 @@ async function checkPw(u,pw){
 }
 // fixe un nouveau mot de passe sur un compte (false + message si impossible)
 async function setPw(u,pw){
-  if(!pw||pw.length<PW_MIN){ toast(L(`${PW_MIN} caractères minimum`,`${PW_MIN} characters minimum`)); return false; }
+  const min=u.id==='admin'?ADM_MIN:PW_MIN;         // le compte « admin » ouvre tous les appareils : 12 caractères
+  if(!pw||pw.length<min){ toast(L(`${min} caractères minimum`,`${min} characters minimum`)); return false; }
   if(WEAK_PW.includes(pw.toUpperCase())){ toast(L('Mot de passe trop simple','Password too simple')); return false; }
-  try{ u.salt=uid(); u.pw=await hash(pw,u.salt); u.mustChange=false; return true; }
+  try{ u.salt=uid(); u.pw=await hash(pw,u.salt); u.mustChange=false;
+    if(u.id===SITE_ADMIN.id) localStorage.setItem(ADM_KEY,JSON.stringify({salt:u.salt,pw:u.pw,t:Date.now()})),localStorage.setItem('sibelco_adm_new','1');
+    return true; }
   catch(e){ toast(L('Ouvrez l’appli en https:// pour gérer les mots de passe','Open the app over https:// to manage passwords')); return false; }
 }
 // mots de passe refusés (dont l'ancien mot de passe par défaut du compte "aa")
@@ -1599,15 +1615,20 @@ function logout(){
  Mot de passe oublié par l'administrateur : un autre administrateur peut le réinitialiser (Paramètres > Travailleurs) ; sinon,
  restaurer une sauvegarde complète (.json) ou vider les données du site dans le navigateur (on repart de « Première utilisation »).
 */
-/* COMPTE ADMINISTRATEUR DU SITE (identifiant « admin ») : le MÊME sur tous les appareils, mot de passe fixe.
-   Il est créé (ou remis à l'identique) à chaque démarrage : il marche donc tout de suite sur un nouveau PC.
-   Seule l'EMPREINTE PBKDF2 (310 000 itérations) est écrite ici ; le mot de passe lui-même (12 caractères aléatoires)
-   n'est écrit nulle part dans le code. Pour en changer : calculer une nouvelle empreinte et remplacer « pw » (et le « salt »). */
+/* COMPTE ADMINISTRATEUR DU SITE (identifiant « admin ») : le MÊME sur tous les appareils.
+   POUR CHANGER SON MOT DE PASSE : se connecter en « admin », Paramètres > Mon compte > Mot de passe, puis Paramètres > Publier.
+   Rien à modifier dans le code : la nouvelle EMPREINTE (PBKDF2, 310 000 itérations) part dans donnees.json et chaque appareil la reprend.
+   Les valeurs ci-dessous ne servent que tant qu'aucun changement n'a été publié. */
 const SITE_ADMIN={id:'admin',name:'Administrateur du site',cls:4,salt:'sibelco-admin-site-v1',pw:'p3$7c228a4dc2b46e10111548ae57dde516100dbf93fac75f15fdab50894926b0fd'};
+const ADM_KEY='sibelco_adm_v1', ADM_MIN=12;
+const admOk=a=>!!a&&typeof a.salt==='string'&&/^[\w.-]{6,80}$/.test(a.salt)&&typeof a.pw==='string'&&/^p3\$[0-9a-f]{64}$/.test(a.pw)&&Number.isFinite(a.t)&&a.t<=Date.now()+864e5;
+const admGet=()=>{ try{ const a=JSON.parse(localStorage.getItem(ADM_KEY)); return admOk(a)?{salt:a.salt,pw:a.pw,t:a.t}:null; }catch(e){ return null; } };
+function admTake(a){ if(!admOk(a)) return; const c=admGet(); if(c&&c.t>=a.t) return; try{ localStorage.setItem(ADM_KEY,JSON.stringify({salt:a.salt,pw:a.pw,t:a.t})); }catch(e){} }
 function ensureSiteAdmin(){
+  const ref=admGet()||SITE_ADMIN;
   let u=users.find(x=>x.id===SITE_ADMIN.id);
   if(!u){ u={id:SITE_ADMIN.id,name:SITE_ADMIN.name,chosen:true,trained:Date.now(),theme:'auto'}; users.push(u); }
-  if(u.pw!==SITE_ADMIN.pw||u.cls!==4||u.mustChange){ Object.assign(u,{cls:4,salt:SITE_ADMIN.salt,pw:SITE_ADMIN.pw,mustChange:false,fixe:true}); saveUsers(); }
+  if(u.pw!==ref.pw||u.salt!==ref.salt||u.cls!==4||u.mustChange){ Object.assign(u,{cls:4,salt:ref.salt,pw:ref.pw,mustChange:false,fixe:true}); saveUsers(); }
 }
 function migrateAdmin(){
   ensureSiteAdmin();
@@ -2652,7 +2673,7 @@ async function boot(){
 }
 
 /*
- PARAMETRES : nom, thème (auto / clair / sombre), langue, mot de passe. Pour les classes 3 et 4 :
+ PARAMÈTRES : nom, thème (auto / clair / sombre), langue, mot de passe. Pour les classes 3 et 4 :
  adminHTML() affiche aussi la gestion des travailleurs (ajouter, changer de classe, réinitialiser le mot de passe, supprimer),
  avec des garde-fous : on ne peut pas supprimer le dernier administrateur / référent.
 */
@@ -2666,11 +2687,14 @@ function renderSettings(){
    <label>${esc(T('set_name'))}</label><input value="${esc(settings.name)}" oninput="settings.name=this.value;saveSettings();buildNav()">
    <label>${esc(T('set_theme'))}</label><select onchange="settings.theme=this.value;saveSettings();applyTheme()">${[['auto','theme_auto'],['light','theme_light'],['dark','theme_dark']].map(([v,l])=>`<option value="${v}" ${v===settings.theme?'selected':''}>${esc(T(l))}</option>`).join('')}</select>
    <label>${L('Langue','Language')}</label><select onchange="setLang(this.value)">${[['fr','Français'],['en','English']].map(([v,t])=>`<option value="${v}" ${v===lang?'selected':''}>${esc(t)}</option>`).join('')}</select>
-   <label>${L('Nouveau mot de passe','New password')}</label><div class="row"><input id="np" type="password" autocomplete="new-password" style="flex:1"><button onclick="changePw()">${L('Changer','Change')}</button></div></div>`+(adm?adminHTML():'');
+   <h3>${L('Mot de passe','Password')}</h3>
+   <div class="gs2"><div><label for="np0">${L('Mot de passe actuel','Current password')}</label><input id="np0" type="password" autocomplete="current-password"></div>
+   <div><label for="np">${L('Nouveau mot de passe','New password')} (${settings.id==='admin'?ADM_MIN:PW_MIN} ${L('caractères minimum','characters minimum')})</label><input id="np" type="password" autocomplete="new-password"></div></div>
+   <button onclick="changePw()">${L('Changer le mot de passe','Change password')}</button>${settings.id==='admin'?`<p class="meta">${L('Ce compte est le même sur tous les appareils : après le changement, passez par « Publier » pour que les autres appareils le prennent.','This account is the same on every device: after changing it, use “Publish” so the other devices get it.')}</p>`:''}</div>`+(adm?adminHTML():'');
 }
 function adminHTML(){
   const co=sel=>CLS.map((x,i)=>i<4||settings.cls>=4?`<option value="${i}" ${i===sel?'selected':''}>${esc(clsL(i))}</option>`:'').join('');
-  return `<div class="panel"><h3 style="margin-top:0">${L('Travailleurs et classes','Workers and classes')}</h3>`+
+  return `<div class="panel" id="userpanel"><h3 style="margin-top:0">${L('Travailleurs et classes','Workers and classes')}</h3>`+
    users.map(u=>u.cls>=4&&settings.cls<4?`<div class="edit-step"><div class="row" style="justify-content:space-between"><b>${esc(u.name)} <span class="meta">(${esc(u.id)})</span></b><span><span class="cls cls${u.cls}">${esc(clsL(u.cls))}</span>${u.cls<MAXAUTO?` <span class="meta">${Math.round(u.pct||0)} %</span>`:''}</span></div></div>`:`<div class="edit-step"><div class="row" style="justify-content:space-between"><b>${esc(u.name)} <span class="meta">(${esc(u.id)})</span></b><span><span class="cls cls${u.cls}">${esc(clsL(u.cls))}</span>${u.cls<MAXAUTO?` <span class="meta">${Math.round(u.pct||0)} %</span>`:''}</span></div>
     <div class="row" style="margin-top:8px"><select style="width:auto" onchange="setUserCls('${u.id}',this.value)">${co(u.cls)}</select><button class="small" onclick="resetPw('${u.id}')">${L('Mot de passe','Password')}</button>${u.id!==settings.id?`<button class="small danger" onclick="delUser('${u.id}')">${esc(T('delete'))}</button>`:''}</div></div>`).join('')+
    `<h4>${L('Ajouter un travailleur','Add a worker')}</h4>
@@ -2696,15 +2720,16 @@ function setUserCls(id,v){
 }
 async function resetPw(id){
   const u=users.find(x=>x.id===id); if(u&&u.cls>=4&&settings.cls<4) return;
-  const p=prompt(L(`Mot de passe provisoire (${PW_MIN} caractères min). La personne devra le changer à sa prochaine connexion.`,`Temporary password (min ${PW_MIN}). The person will have to change it at next login.`));
+  const p=await askVal(L(`Mot de passe provisoire (${PW_MIN} caractères min). La personne devra le changer à sa prochaine connexion.`,`Temporary password (min ${PW_MIN}). The person will have to change it at next login.`),{ph:L('Mot de passe provisoire','Temporary password')});
   if(!u||!p) return; if(!(await setPw(u,p))) return;
   if(u.id!==settings.id) u.mustChange=true;
   saveUsers(); toast(L('Mot de passe modifié','Password changed'));
 }
-function delUser(id){ const t=users.find(x=>x.id===id); if(!t||(t.cls>=4&&(settings.cls<4||users.filter(x=>x.cls>=4).length<2))) return; if(!confirm(T('confirm_del'))) return; users=users.filter(u=>u.id!==id); saveUsers(); renderSettings(); }
+async function delUser(id){ const t=users.find(x=>x.id===id); if(!t||(t.cls>=4&&(settings.cls<4||users.filter(x=>x.cls>=4).length<2))) return; if(!(await askOk(L(`Supprimer le compte de ${t.name} ? Son compte, son profil dans l’annuaire et ses scores seront effacés de cet appareil.`,`Delete ${t.name}’s account? Their account, directory profile and scores will be erased from this device.`)))) return; gsPurge(id,false); renderSettings(); }
 async function changePw(){
+  if(!(await checkPw(settings,$('np0').value))){ toast(L('Le mot de passe actuel est faux','The current password is wrong')); $('np0').focus(); return; }
   if(!(await setPw(settings,$('np').value))) return;
-  saveUsers(); $('np').value=''; toast(L('Mot de passe modifié','Password changed'));
+  saveUsers(); $('np').value=$('np0').value=''; toast(L('Mot de passe modifié','Password changed'));
 }
 
 /*
@@ -2744,22 +2769,20 @@ function pickPdf(inp){
 }
 function rmPdf(){ state.fdFile=null; state.fdRm=true; state.fd.file=null; renderFicheEditor(); }
 /*
- AFFICHAGE DES PDF : bibliothèque pdf.js (Mozilla) chargée depuis cdnjs seulement quand on ouvre un PDF
+ AFFICHAGE DES PDF : bibliothèque pdf.js (Mozilla) (copie locale lib/) chargée seulement quand on ouvre un PDF
  (et mise en cache par sw.js pour le hors-ligne). showPdf(f) dessine chaque page dans un <canvas>
  (mise en page "à la demande" : une page n'est dessinée que quand on s'en approche - IntersectionObserver).
  Si pdf.js ne se charge pas (pas d'Internet, pas encore en cache), on se rabat sur un cadre <iframe> du navigateur.
 */
 /* BIBLIOTHÈQUES : on essaie d'abord la copie LOCALE (dossier lib/ du dépôt : marche hors ligne dès la 1re ouverture, ne dépend
    pas d'Internet), puis le CDN en secours. Pour avoir la copie locale, déposez dans lib/ : pdf.min.js, pdf.worker.min.js, jszip.min.js
-   (mêmes versions que ci-dessous). Les liens CDN sont vérifiés par empreinte SRI si elle est renseignée dans LIB_SRI. */
-const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/', LIB_LOCAL='./lib/';
-const LIB_SRI={};   // ex. {'pdf.min.js':'sha512-…'} : empreintes fournies par cdnjs.com (bouton « Copy SRI »)
+   (mêmes versions que ci-dessous). */
+const LIB_LOCAL='./lib/';   // copies locales uniquement : l'appli ne charge plus aucun programme venant d'un autre site
 function loadScriptFrom(urls,ok){                // charge le 1er script qui fonctionne parmi urls ; ok() vérifie qu'il a bien défini la bibliothèque
   return new Promise((res,rej)=>{
     const next=i=>{
       if(i>=urls.length) return rej(new Error('lib'));
-      const u=urls[i], sc=document.createElement('script'), f=u.split('/').pop(); sc.src=u;
-      if(/^https:/.test(u)&&LIB_SRI[f]){ sc.integrity=LIB_SRI[f]; sc.crossOrigin='anonymous'; }
+      const u=urls[i], sc=document.createElement('script'); sc.src=u;
       sc.onload=()=>ok()?res(u):(sc.remove(),next(i+1)); sc.onerror=()=>{ sc.remove(); next(i+1); };
       document.head.appendChild(sc);
     };
@@ -2770,7 +2793,7 @@ let _pdfjs=null;
 function loadPdfJs(){
   if(window.pdfjsLib) return Promise.resolve(window.pdfjsLib);
   if(_pdfjs) return _pdfjs;
-  _pdfjs=loadScriptFrom([LIB_LOCAL+'pdf.min.js',PDFJS+'pdf.min.js'],()=>!!window.pdfjsLib).then(u=>{
+  _pdfjs=loadScriptFrom([LIB_LOCAL+'pdf.min.js'],()=>!!window.pdfjsLib).then(u=>{
     pdfjsLib.GlobalWorkerOptions.workerSrc=u.replace(/pdf\.min\.js$/,'pdf.worker.min.js'); return pdfjsLib;
   }).catch(e=>{ _pdfjs=null; throw new Error('pdfjs'); });
   return _pdfjs;
@@ -2824,19 +2847,18 @@ async function showPdf(f,key,name,boxId){
    1) le fichier est stocké dans IndexedDB (comme un PDF) ;
    2) un bouton permet de le TELECHARGER / l'ouvrir dans PowerPoint ;
    3) pour les .pptx / .ppsx : un .pptx est en réalité un ZIP de fichiers XML. La bibliothèque JSZip (chargée
-      à la demande depuis cdnjs) l'ouvre ; on lit alors l'ordre des diapositives, le TEXTE de chacune
+      à la demande depuis lib/) l'ouvre ; on lit alors l'ordre des diapositives, le TEXTE de chacune
       (balises <a:t> regroupées par paragraphe <a:p>) et la miniature de la 1re diapo (docProps/thumbnail.jpeg) ;
    4) l'ancien format .ppt (binaire) ne peut pas être lu : seul le téléchargement est proposé.
  Pour un rendu IDENTIQUE à l'écran PowerPoint (images, mise en page, animations figées), le plus simple est
  d'exporter la présentation en PDF (PowerPoint : Fichier > Exporter > Créer un document PDF) et de l'ajouter comme PDF.
 */
 /* ---------- POWERPOINT : affichage d'une présentation ajoutée dans une fiche ---------- */
-const JSZIP='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
 let _jszip=null;
 function loadJsZip(){                       // charge JSZip (lecteur de .zip) à la demande, comme pdf.js
   if(window.JSZip) return Promise.resolve(window.JSZip);
   if(_jszip) return _jszip;
-  _jszip=loadScriptFrom([LIB_LOCAL+'jszip.min.js',JSZIP],()=>!!window.JSZip).then(()=>window.JSZip)
+  _jszip=loadScriptFrom([LIB_LOCAL+'jszip.min.js'],()=>!!window.JSZip).then(()=>window.JSZip)
     .catch(()=>{ _jszip=null; throw new Error('jszip'); });
   return _jszip;
 }
@@ -4381,7 +4403,7 @@ function m3Card(){
 /* ============================================================================
  ===================== MODÈLES 3D BLENDER (fichiers .glb) =====================
  Les modèles sont faits dans Blender puis exportés en .glb (Fichier > Exporter > glTF 2.0) dans le dossier modeles3d/.
- Ils s'affichent avec model-viewer (bibliothèque Google, copie locale lib/model-viewer.min.js, sinon jsdelivr) :
+ Ils s'affichent avec model-viewer (bibliothèque Google, copie locale lib/model-viewer.min.js) :
  rotation au doigt / à la souris, zoom, réalité augmentée sur tablette compatible.
  VUE ÉCLATÉE : l'animation du fichier va de « machine fermée » (0 s) à « machine éclatée » (end secondes, voir M3D_LIST) ;
  le curseur « Vue éclatée » choisit le moment de l'animation affiché.
@@ -4390,7 +4412,6 @@ function m3Card(){
  éteints par m3dApply() selon la technologie choisie.
  Fichier Blender source : dossier Blender/ à côté de l'appli (TRIEURS_3D_v5_redwave_cxf.blend ; le Redwave y est refait aux cotes du plan constructeur).
 ============================================================================ */
-const MV_LIB='https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js';
 let _mv=null;
 function loadModelViewer(){
   if(window.customElements&&customElements.get('model-viewer')) return Promise.resolve();
@@ -4398,7 +4419,7 @@ function loadModelViewer(){
   _mv=new Promise((res,rej)=>{
     const tryLoad=(src,next)=>{ const s=document.createElement('script'); s.type='module'; s.src=src;
       s.onload=()=>customElements.whenDefined('model-viewer').then(res); s.onerror=()=>{ s.remove(); next?tryLoad(next,null):(_mv=null,rej(new Error('mv'))); }; document.head.appendChild(s); };
-    tryLoad(LIB_LOCAL+'model-viewer.min.js',MV_LIB);
+    tryLoad(LIB_LOCAL+'model-viewer.min.js',null);
   });
   return _mv;
 }
@@ -4406,7 +4427,7 @@ function loadModelViewer(){
 // poi = points de la visite guidée : [y, z (hauteur), angle horizontal°, angle vertical°, distance m, x facultatif] en coordonnées Blender de la machine
 // version des fichiers 3D : ajoutée à leur adresse (…glb?v=67) pour que les navigateurs prennent tout de suite la nouvelle version
 // (GitHub les garde 10 min en cache). Mise à jour automatiquement par maj-version.ps1, en même temps que sw.js.
-const APP_VER = 'v125';
+const APP_VER = 'v126';
 const M3D_LIST=[
  // Redwave 1500 CXF 3W II (RW1405 / RW1406, Reims) : modèle refait d'après le plan coté 01-0000186_04 et la description technique CXF/CX
  {id:'redwave', file:'modeles3d/redwave.glb', col:'#d7261e', name:'Redwave 1500 CXF', orbit:'35deg 62deg auto',
@@ -4924,16 +4945,73 @@ function m3Start(){
  dans la copie de secours ni dans le fichier .json (trop volumineux). Et chaque appareil a SES données : pour partager
  des tutos entre téléphones, utilisez la sauvegarde en fichier (ou un vrai serveur, non prévu ici).
  ============================================================================ */
-const BK_KEYS=[SITE_KEY,'sibelco_annuaire_v1','sibelco_interv_v1',RMKEY,GIKEY,TDKEY,CVKEY,TPKEY,LBLKEY,NAVKEY,FHKEY,FNKEY,FLKEY,FZKEY,GLKEY,GLEKEY,M3_TXT_KEY,KEY,UKEY,FKEY,SKEY,GSKEY,G2KEY,LANG_KEY,'sibelco_last_export'];  // données à protéger
+const BK_KEYS=[SITE_KEY,'sibelco_annuaire_v1','sibelco_interv_v1',RMKEY,GIKEY,TDKEY,CVKEY,TPKEY,LBLKEY,NAVKEY,FHKEY,FNKEY,FLKEY,FZKEY,GLKEY,GLEKEY,M3_TXT_KEY,KEY,UKEY,FKEY,SKEY,GSKEY,G2KEY,LANG_KEY,'sibelco_last_export','sibelco_machcfg_v1','sibelco_bg_v1','sibelco_adm_v1'];  // données à protéger
 const LAST_EXPORT='sibelco_last_export';
-// petite base IndexedDB "sibelco_backup" : un seul enregistrement "snap" = copie de toutes les clés ci-dessus
+/* ---------- MOTEUR DE SAUVEGARDE ----------
+ Base IndexedDB « sibelco_backup », magasin « kv » :
+   'snap'            = dernière copie (refaite après chaque enregistrement) ;
+   'copie:<date>'    = copies DATÉES : une au premier démarrage de chaque journée, une avant chaque restauration ou fusion,
+                       et celles demandées à la main. On garde les 20 dernières + la plus ancienne de chaque mois (6 mois) ;
+   'dossier'         = dossier choisi pour la sauvegarde automatique en fichier (Chrome / Edge sur ordinateur).
+ Chaque copie contient son empreinte SHA-256 : une copie abîmée est signalée et n'est jamais restaurée. */
 function bkDb(){ return new Promise((ok,ko)=>{ const r=indexedDB.open('sibelco_backup',1); r.onupgradeneeded=()=>r.result.createObjectStore('kv'); r.onsuccess=()=>ok(r.result); r.onerror=()=>ko(r.error); }); }
-async function bkPut(v){ const db=await bkDb(); return new Promise((ok,ko)=>{ const tx=db.transaction('kv','readwrite'); tx.objectStore('kv').put(v,'snap'); tx.oncomplete=()=>ok(); tx.onerror=()=>ko(tx.error); }); }
-async function bkGet(){ const db=await bkDb(); return new Promise((ok,ko)=>{ const tx=db.transaction('kv','readonly'), rq=tx.objectStore('kv').get('snap'); tx.oncomplete=()=>ok(rq.result); tx.onerror=()=>ko(tx.error); }); }
+async function bkOp(mode,fn){ const db=await bkDb(); try{ return await new Promise((ok,ko)=>{ const tx=db.transaction('kv',mode), rq=fn(tx.objectStore('kv')); tx.oncomplete=()=>ok(rq&&rq.result); tx.onerror=tx.onabort=()=>ko(tx.error); }); }finally{ db.close(); } }
+const bkPut=(v,k)=>bkOp('readwrite',s=>s.put(v,k||'snap'));
+const bkGet=k=>bkOp('readonly',s=>s.get(k||'snap'));
+const bkDel=k=>bkOp('readwrite',s=>s.delete(k));
+const bkKeys=()=>bkOp('readonly',s=>s.getAllKeys());
+async function bkSha(o){ const t=JSON.stringify(Object.keys(o).sort().map(k=>[k,o[k]])); return hasCrypto()?hexOf(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t))):shHash(t); }
+const bkOkJson=v=>{ try{ return Array.isArray(JSON.parse(v)); }catch(e){ return false; } };
 function bkSnapshot(){ const data={}; BK_KEYS.forEach(k=>{ try{ const v=localStorage.getItem(k); if(v!==null) data[k]=v; }catch(e){} }); return data; }
-let bkTimer=null;
-function bkSchedule(){ clearTimeout(bkTimer); bkTimer=setTimeout(bkNow,700); }       // attend 700ms après le dernier enregistrement
-async function bkNow(){ try{ const data=bkSnapshot(); if(data[KEY]||data[UKEY]) await bkPut({ts:Date.now(),data}); }catch(e){} }
+let bkTimer=null, bkOff=false;
+function bkSchedule(){ if(bkOff) return; clearTimeout(bkTimer); bkTimer=setTimeout(bkNow,700); }       // attend 700ms après le dernier enregistrement
+async function bkNow(){
+  if(bkOff) return;
+  try{ const data=bkSnapshot(); if(!(data[KEY]||data[UKEY])) return;
+    if(data[KEY]&&!bkOkJson(data[KEY])) return;                                     // données abîmées : on ne remplace pas la bonne copie
+    await bkPut({ts:Date.now(),data,sha:await bkSha(data)}); }catch(e){}
+}
+// copie datée ; why = 'jour' | 'main' | 'avant' (avant une restauration ou une fusion)
+async function bkDated(why){
+  const data=bkSnapshot(); if(!(data[KEY]||data[UKEY])||(data[KEY]&&!bkOkJson(data[KEY]))) return false;
+  const sha=await bkSha(data), keys=(await bkKeys()).filter(k=>String(k).startsWith('copie:')).sort();
+  if(why!=='main'&&keys.length){ const l=await bkGet(keys[keys.length-1]); if(l&&l.sha===sha) return true; }   // rien n'a changé : pas de doublon
+  const n=k=>{ try{ return JSON.parse(data[k]).length||0; }catch(e){ return 0; } };
+  const ts=Date.now();
+  await bkPut({ts,why,sha,data,n:{t:n(KEY),f:n(FKEY),u:n(UKEY)}},'copie:'+new Date(ts).toISOString());
+  await bkPrune(); return true;
+}
+async function bkPrune(){
+  const keys=(await bkKeys()).filter(k=>String(k).startsWith('copie:')).sort(), keep=new Set(keys.slice(-20)), mois={};
+  keys.forEach(k=>{ const m=k.slice(6,13); if(!mois[m]) mois[m]=k; });
+  Object.keys(mois).sort().slice(-6).forEach(m=>keep.add(mois[m]));
+  for(const k of keys) if(!keep.has(k)) await bkDel(k);
+}
+async function bkDaily(){
+  try{ const j=new Date().toLocaleDateString('sv'), keys=(await bkKeys()).filter(k=>String(k).startsWith('copie:'));
+    if(!keys.some(k=>new Date(k.slice(6)).toLocaleDateString('sv')===j)) await bkDated('jour'); }catch(e){}
+}
+// Contrôle du contenu avant restauration : clés connues, texte uniquement, listes lisibles, identifiants sans danger
+function bkClean(data){
+  const out={};
+  Object.keys(data||{}).forEach(k=>{
+    if(!BK_KEYS.includes(k)||typeof data[k]!=='string') return;
+    if([KEY,FKEY,GLKEY,CVKEY,UKEY].includes(k)){
+      let a; try{ a=JSON.parse(data[k]); }catch(e){ return; } if(!Array.isArray(a)) return;
+      a=a.filter(it=>it&&typeof it==='object'&&(k===UKEY?validId(it.id):(it.id===undefined||safeId(it.id))));
+      out[k]=JSON.stringify(a);
+    } else out[k]=data[k];
+  });
+  return out;
+}
+// Écriture « tout ou rien » : si le stockage est plein, tout est remis comme avant
+function bkWrite(data,part){                          // part = vrai : ne touche qu'aux données présentes dans le fichier
+  const old=bkSnapshot();
+  try{ if(!part) BK_KEYS.forEach(k=>{ if(!(k in data)) localStorage.removeItem(k); }); Object.keys(data).forEach(k=>localStorage.setItem(k,data[k])); return true; }
+  catch(e){ BK_KEYS.forEach(k=>{ try{ k in old?localStorage.setItem(k,old[k]):localStorage.removeItem(k); }catch(x){} }); return false; }
+}
+// Toute écriture d'une donnée protégée déclenche la copie de secours, quelle que soit la page qui l'enregistre
+{ const si=Storage.prototype.setItem; Storage.prototype.setItem=function(k,v){ si.call(this,k,v); if(this===localStorage&&BK_KEYS.includes(k)) bkSchedule(); }; }
 // on "enveloppe" les fonctions d'enregistrement existantes : elles font leur travail PUIS déclenchent la copie de secours
 (function(){
   const a=save, b=saveFiches, c=saveUsers;
@@ -4971,8 +5049,8 @@ async function sharedSync(){
   try{
     const r=await fetch('donnees.json',{cache:'no-store'}); if(!r.ok) return false;
     const txt=await r.text(), h=shHash(txt);
-    if(localStorage.getItem(SH_HASH)===h) return false;
-    let d=JSON.parse(txt);
+    let d=JSON.parse(txt); admTake(d&&d.adm);        // mot de passe administrateur changé et publié : repris ici
+    if(localStorage.getItem(SH_HASH)===h||shSeen().includes(h)) return false;
     if(d&&d.enc){                                   // fichier chiffré : il faut la clé du site sur cet appareil
       const key=siteKey(); if(!key){ SITE_LOCK='nokey'; return false; }
       try{ d=JSON.parse(await siteDecrypt(d,key)); SITE_LOCK=''; }catch(e){ SITE_LOCK='bad'; return false; }
@@ -5020,6 +5098,8 @@ async function sharedSync(){
       if(k===FHKEY){ writes[k]=JSON.stringify(fo); return; }   // FHKEY (flowsheets supprimés) : la liste du fichier fait foi
       let lo={}; try{ lo=JSON.parse(localStorage.getItem(k))||{}; }catch(e){}
       const ph=(prevH&&prevH[k])||null;
+      // retiré du fichier depuis la dernière fois (ex. une personne enlevée de l'annuaire) : retiré ici aussi, sauf si modifié sur cet appareil
+      if(ph) Object.keys(lo).forEach(q=>{ if(ph[q]&&!(q in fo)&&shItemH(lo[q])===ph[q]){ delete lo[q]; st.upd++; } });
       Object.keys(fo).forEach(q=>{
         if(!(q in lo)){ lo[q]=fo[q]; return; }
         const lh=shItemH(lo[q]), fh=shItemH(fo[q]), p=ph&&ph[q];
@@ -5032,6 +5112,7 @@ async function sharedSync(){
     writes[SH_IDS]=JSON.stringify(Object.assign(prev,now));
     writes[SH_PREV]=JSON.stringify(shPrevOf(d.data));
     writes[SH_HASH]=h;
+    try{ await bkDated('avant'); }catch(e){}         // copie datée avant de fusionner : on peut toujours revenir en arrière
     // écriture « tout ou rien » : si le stockage est plein, on remet les anciennes valeurs
     const old={};
     try{ Object.keys(writes).forEach(k=>{ old[k]=localStorage.getItem(k); localStorage.setItem(k,writes[k]); }); }
@@ -5040,6 +5121,7 @@ async function sharedSync(){
       try{ sessionStorage.setItem(SYNC_MSG,L('Les nouvelles données du site n’ont pas pu être installées : le stockage de cet appareil est plein (voir Paramètres > Stockage). Vos données actuelles sont intactes.','The new site data could not be installed: this device’s storage is full (see Settings > Storage). Your current data is intact.')); }catch(x){}
       return false;
     }
+    shSee(h);
     let msg='';
     if(st.upd) msg+=L(`Données du site mises à jour (${st.upd} élément${st.upd>1?'s':''}).`,`Site data updated (${st.upd} item${st.upd>1?'s':''}).`);
     if(st.kept) msg+=' '+L(`${st.kept} modification${st.kept>1?'s':''} faite${st.kept>1?'s':''} sur cet appareil conservée${st.kept>1?'s':''}.`,`${st.kept} change${st.kept>1?'s':''} made on this device kept.`);
@@ -5065,50 +5147,53 @@ function showSyncMsg(){
   b.innerHTML=`<span>${esc(m)}</span><button class="primary small">OK</button>`;
   b.querySelector('button').onclick=()=>b.remove(); document.body.appendChild(b);
 }
+// fichiers donnees.json déjà lus ou remplacés par cet appareil : si l'un d'eux réapparaît (mise en ligne pas encore faite,
+// ou site pas encore à jour), il est ignoré au lieu d'écraser les changements plus récents.
+const SH_SEEN='sibelco_shared_seen';
+const shSeen=()=>lsArr(SH_SEEN);
+function shSee(h){ if(!h) return; const a=shSeen().filter(x=>x!==h); a.push(h); lsPut(SH_SEEN,a.slice(-15)); }
+// empreinte du fichier actuellement en ligne (null = pas d'Internet ou pas de fichier)
+async function shOnline(){ try{ const r=await fetch('donnees.json',{cache:'no-store'}); return r.ok?shHash(await r.text()):null; }catch(e){ return null; } }
 async function siteExport(){
+  const on=await shOnline();
+  if(on&&on!==localStorage.getItem(SH_HASH)&&!shSeen().includes(on)){            // quelqu'un d'autre a publié entre-temps
+    if(!SITE_LOCK&&await sharedSync()) return false;                              // fusion puis rechargement : rien n'est écrasé
+    if(!(await askOk(L('Le contenu en ligne n’a pas pu être lu sur cet appareil (clé du site absente ou différente, ou stockage plein). Si vous continuez, il sera REMPLACÉ par celui de cet appareil.\n\nLe plus sûr : Annuler, puis saisir la bonne clé dans Paramètres > Sécurité.','The online content could not be read on this device (site key missing or different, or storage full). If you continue, it will be REPLACED by this device’s.\n\nSafest: Cancel, then enter the right key in Settings > Security.')))) return false;
+  }
   const data={}; [...SH_ARR,...SH_OBJ].forEach(k=>{ try{ const v=localStorage.getItem(k); if(v!==null) data[k]=v; }catch(e){} });
-  const txt=JSON.stringify({app:'sibelco-tutos',version:2,date:new Date().toISOString(),data},null,1);
-  // CHIFFREMENT : avec une clé du site (Paramètres > Sécurité des données), le fichier public n'est lisible qu'avec cette clé
-  const key=siteKey(); let out=txt;
-  if(key){ try{ out=await siteEncrypt(txt,key); }catch(e){ toast(L('Chiffrement impossible : ouvrez l’appli en https://','Encryption failed: open the app over https://')); return; } }
-  else if(!confirm(L('Aucune clé du site : donnees.json sera lisible par tout le monde sur Internet (annuaire, tutos…). Exporter quand même ?\n\nConseil : définissez d’abord une clé dans Paramètres > Sécurité des données.','No site key: donnees.json will be readable by anyone on the Internet (directory, tutorials…). Export anyway?\n\nTip: first set a key in Settings > Data security.'))) return;
+  const adm=admGet(), env={app:'sibelco-tutos',version:2,date:new Date().toISOString()}; if(adm) env.adm=adm;
+  // CHIFFREMENT : avec une clé du site, le fichier public n'est lisible qu'avec cette clé (l'empreinte du mot de passe admin reste à côté)
+  const key=siteKey(); let out;
+  if(key){ try{ const e=JSON.parse(await siteEncrypt(JSON.stringify(Object.assign({},env,{data})),key)); if(adm) e.adm=adm; out=JSON.stringify(e); }catch(e){ toast(L('Chiffrement impossible : ouvrez l’appli en https://','Encryption failed: open the app over https://')); return false; } }
+  else {
+    if(!(await askOk(L('Aucune clé du site : le contenu publié (annuaire, tutos…) sera lisible par tout le monde sur Internet. Continuer quand même ?\n\nConseil : définissez d’abord une clé dans Paramètres > Sécurité.','No site key: the published content (directory, tutorials…) will be readable by anyone on the Internet. Continue anyway?\n\nTip: first set a key in Settings > Security.')))) return false;
+    out=JSON.stringify(Object.assign(env,{data}),null,1);
+  }
+  if(!(await saveJsonFile('donnees.json',out,(key?L('Fichier chiffré enregistré. ','Encrypted file saved. '):L('Fichier enregistré. ','File saved. '))+L('Il reste à le mettre en ligne (Paramètres > Publier).','It still has to be put online (Settings > Publish).')))) return false;   // annulé : rien ne change
+  shSee(localStorage.getItem(SH_HASH)); shSee(on);
   try{ localStorage.setItem(SH_HASH,shHash(out)); }catch(e){}      // cet appareil a déjà ce contenu : pas de re-fusion de son propre fichier
   try{ localStorage.setItem(SH_PREV,JSON.stringify(shPrevOf(data))); localStorage.setItem(SH_IDS,JSON.stringify(Object.assign((()=>{ try{ return JSON.parse(localStorage.getItem(SH_IDS))||{}; }catch(e){ return {}; } })(),shIdsOf(data)))); }catch(e){}   // ce contenu devient la « version d'avant » des prochaines fusions
-  try{ localStorage.setItem(LAST_EXPORT,String(Date.now())); }catch(e){}
-  return saveJsonFile('donnees.json',out,(key?L('Fichier chiffré. ','Encrypted file. '):'')+L('donnees.json enregistré : remplacez celui du dossier du projet, puis git add / commit / push.','donnees.json saved: replace the one in the project folder, then git add / commit / push.'));
+  try{ localStorage.removeItem('sibelco_adm_new'); localStorage.setItem(PUB_T,String(Date.now())); }catch(e){}
+  if(state.view==='settings') renderSettings();
+  return true;
 }
+const PUB_T='sibelco_pub_t';                                       // date du dernier fichier préparé pour la mise en ligne
 async function safeBoot(){
+  if(document.readyState==='loading') await new Promise(r=>document.addEventListener('DOMContentLoaded',r,{once:true}));   // attend machines.js et gestion.js
   let restored=false;
   try{
-    const lost=localStorage.getItem(KEY)===null&&localStorage.getItem(UKEY)===null;
+    const k0=localStorage.getItem(KEY), lost=(k0===null&&localStorage.getItem(UKEY)===null)||(k0!==null&&!bkOkJson(k0));   // disparues ou abîmées
     if(lost&&!sessionStorage.getItem('sibelco_restoring')){
       const b=await bkGet();
-      if(b&&b.data&&(b.data[KEY]||b.data[UKEY])){ Object.keys(b.data).forEach(k=>localStorage.setItem(k,b.data[k])); sessionStorage.setItem('sibelco_restoring','1'); restored=true; }
+      if(b&&b.data&&(b.data[KEY]||b.data[UKEY])&&(!b.sha||b.sha===await bkSha(b.data))){ Object.keys(b.data).forEach(k=>localStorage.setItem(k,b.data[k])); sessionStorage.setItem('sibelco_restoring','1'); restored=true; }
     }
   }catch(e){}
   if(restored){ location.reload(); return; }          // le script relit alors les données restaurées
   if(await sharedSync()) return;                      // nouveau donnees.json dans le dépôt : fusion puis rechargement
   try{ sessionStorage.removeItem('sibelco_restoring'); }catch(e){}
-  boot(); showSyncMsg(); askPersist(); setTimeout(bkNow,1500);
+  boot(); showSyncMsg(); askPersist(); setTimeout(async()=>{ await bkDaily(); bkNow(); },1500);
 }
-// SAUVEGARDE COMPLETE en fichier / RESTAURATION depuis un fichier
-function fullBackup(){
-  const data=bkSnapshot(); const blob=new Blob([JSON.stringify({app:'sibelco-tutos',version:2,date:new Date().toISOString(),data},null,1)],{type:'application/json'});
-  const url=URL.createObjectURL(blob), a=document.createElement('a'); a.href=url; a.download='sibelco-sauvegarde-complete-'+new Date().toISOString().slice(0,10)+'.json';
-  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),2000);
-  try{ localStorage.setItem(LAST_EXPORT,String(Date.now())); }catch(e){} bkSchedule();
-  toast(L('Sauvegarde complète téléchargée','Full backup downloaded')); setTimeout(()=>{ if(state.view==='settings') renderSettings(); },300);
-}
-function fullRestore(ev){
-  const f=ev.target.files[0]; if(!f) return; const r=new FileReader();
-  r.onload=()=>{ try{
-      const d=JSON.parse(r.result); if(!d||d.app!=='sibelco-tutos'||!d.data||typeof d.data!=='object') throw 0;
-      if(!confirm(L('Remplacer TOUTES les données de cet appareil (tutos, fiches, comptes, scores) par celles de la sauvegarde ?','Replace ALL data on this device (tutorials, sheets, accounts, scores) with the backup?'))) return;
-      Object.keys(d.data).forEach(k=>{ if(BK_KEYS.includes(k)&&typeof d.data[k]==='string') localStorage.setItem(k,d.data[k]); });
-      localStorage.removeItem(SESS); location.reload();
-    }catch(e){ toast(T('invalid')); } ev.target.value=''; };
-  r.readAsText(f);
-}
+// SAUVEGARDE COMPLETE en fichier / RESTAURATION : voir gestion.js
 const fmtD=t=>t?new Date(+t).toLocaleString(lang,{dateStyle:'short',timeStyle:'short'}):L('jamais','never');
 // Panneau "Sauvegarde des données" ajouté en bas des Paramètres
 (function(){
@@ -5119,10 +5204,7 @@ const fmtD=t=>t?new Date(+t).toLocaleString(lang,{dateStyle:'short',timeStyle:'s
     $('app').insertAdjacentHTML('beforeend',`<div class="panel" id="safepanel"><h3 style="margin-top:0">${L('Sauvegarde des données','Data backup')}</h3>
       <p class="meta">${L('Les tutos sont enregistrés sur CET appareil. Une copie de secours automatique est faite, mais gardez aussi un fichier de sauvegarde.','Tutorials are stored on THIS device. An automatic safety copy is made, but also keep a backup file.')}</p>
       <div id="safest" class="meta" style="display:block;line-height:1.9">…</div>
-      ${adm?`<div class="row" style="margin-top:10px"><button class="primary" onclick="fullBackup()">${L('Télécharger la sauvegarde complète','Download full backup')}</button>
-      <button onclick="document.getElementById('fullimp').click()">${L('Restaurer depuis un fichier','Restore from file')}</button>
-      <button onclick="siteExport()">${L('Exporter pour le site (donnees.json)','Export for the site (donnees.json)')}</button>
-      <input id="fullimp" type="file" accept="application/json" class="hidden" onchange="fullRestore(event)"></div>`:''}</div>`);
+      ${adm?gsBackupHTML():''}</div>`);
     (async()=>{
       let per=false, use='', snap=null;
       try{ per=!!(navigator.storage&&navigator.storage.persisted&&await navigator.storage.persisted()); }catch(e){}
@@ -5143,10 +5225,10 @@ const fmtD=t=>t?new Date(+t).toLocaleString(lang,{dateStyle:'short',timeStyle:'s
 const LS_QUOTA=5*1024*1024;   // en caractères (limite la plus courante)
 function lsUsage(){ let n=0; try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); n+=k.length+(localStorage.getItem(k)||'').length; } }catch(e){} return n; }
 function lsTop(nb){ const a=[]; try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); a.push([k,(localStorage.getItem(k)||'').length]); } }catch(e){} return a.sort((x,y)=>y[1]-x[1]).slice(0,nb); }
-const LS_NAMES={[KEY]:['Tutoriels','Tutorials'],[FKEY]:['Fiches','Sheets'],[TPKEY]:['Photos d’accueil','Home photos'],[UKEY]:['Comptes','Accounts'],[GIKEY]:['Images du jeu','Game images'],[NAVKEY]:['Menu','Menu'],[GLKEY]:['Glossaire','Glossary']};
+const LS_NAMES={[KEY]:['Tutoriels','Tutorials'],[FKEY]:['Fiches','Sheets'],[TPKEY]:['Photos d’accueil','Home photos'],[UKEY]:['Comptes','Accounts'],[GIKEY]:['Images du jeu','Game images'],[NAVKEY]:['Menu','Menu'],[GLKEY]:['Glossaire','Glossary'],[SITE_KEY]:['Réglages et photo du site','Site settings and picture'],sibelco_machcfg_v1:['Machines et sites','Machines and sites']};
 function lsGaugeHTML(){
   const u=lsUsage(), p=Math.min(100,Math.round(u/LS_QUOTA*100)), col=p>=90?'#c62828':p>=75?'#ef6c00':'#2e7d32';
-  const top=lsTop(3).map(([k,n])=>`${esc(LS_NAMES[k]?L(...LS_NAMES[k]):k)} ${(n/1048576).toFixed(2)} Mo`).join(' · ');
+  const top=lsTop(12).filter(([k])=>LS_NAMES[k]).slice(0,3).map(([k,n])=>`${esc(LS_NAMES[k]?L(...LS_NAMES[k]):k)} ${(n/1048576).toFixed(2)} Mo`).join(' · ');
   return `<div style="margin-top:6px">${p>=75?'<b class="stko">!</b>':'<b class="stok">OK</b>'} ${L('Stockage des tutos / fiches / photos','Storage for tutorials / sheets / photos')} : <b>${(u/1048576).toFixed(2)} Mo / ${(LS_QUOTA/1048576).toFixed(0)} Mo (${p} %)</b>
     <div style="height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:4px 0;max-width:420px"><div style="height:100%;width:${p}%;background:${col}"></div></div>
     <span style="font-size:.85em">${L('Plus gros','Largest')} : ${top}</span>
@@ -5272,7 +5354,7 @@ function gSearch(q){
   const KL={t:L('Tuto','Tutorial'),f:L('Fiche','Sheet'),g:L('Mot','Word')};
   box.innerHTML=top.length?top.map(r=>{
     const act=r.k==='t'?`openTuto('${esc(r.id)}')`:r.k==='f'?`openFiche('${esc(r.id)}')`:`GL.q=${esc(JSON.stringify(r.word))};renderGloss()`;
-    return `<button class="gr" role="listitem" onclick="${act}"><span class="gk ${r.k}">${esc(KL[r.k])}</span><span class="gt">${gMark(r.title,words)}${r.lock?' 🔒':''}<small>${gMark(r.sub,words)}</small></span></button>`;
+    return `<button class="gr" role="listitem" onclick="${act}"><span class="gk ${r.k}">${esc(KL[r.k])}</span><span class="gt">${gMark(r.title,words)}${r.lock?L(' (verrouillé)',' (locked)'):''}<small>${gMark(r.sub,words)}</small></span></button>`;
   }).join('')+(res.length>10?`<div class="none">${res.length-10} ${esc(L('autres résultats : précisez la recherche.','more results: refine your search.'))}</div>`:'')
   :`<div class="none">${esc(L('Aucun résultat.','No result.'))}</div>`;
 }
@@ -5302,9 +5384,10 @@ const bgGet=()=>{ try{ return Object.assign({mode:'site',veil:0.82},JSON.parse(l
 function bgSet(o){ try{ localStorage.setItem(BGKEY,JSON.stringify(Object.assign(bgGet(),o))); }catch(e){ toast(T('storage_full')); } applyBg(); }
 let bgUrl=null;
 async function applyBg(){
+  { const c=siteCfg().bgImg, s=document.documentElement.style; c&&imgUrl(c)?s.setProperty('--sitebg','url("'+c+'")'):s.removeProperty('--sitebg'); }   // même photo dans les bandeaux
   let el=$('bgimg'); if(!el){ el=document.createElement('div'); el.id='bgimg'; el.className='noprint'; el.setAttribute('aria-hidden','true'); document.body.prepend(el); }
   const b=bgGet(); let src='';
-  if(b.mode==='site') src=BG_SITE;
+  if(b.mode==='site') src=siteCfg().bgImg||BG_SITE;
   else if(b.mode==='custom'){ try{ src=(await idbGet('bg:custom'))||''; }catch(e){} if(!src) src=BG_SITE; }
   if(bgUrl&&bgUrl!==src) bgUrl=null;
   document.documentElement.style.setProperty('--veil',String(Math.min(0.97,Math.max(0.4,+b.veil||0.82))));
@@ -5326,7 +5409,7 @@ function bgPanelHTML(){
       <span class="meta">${L('La photo reste sur cet appareil.','The photo stays on this device.')}</span></div>
     ${b.mode!=='none'?`<label>${L('Lisibilité (voile sur la photo)','Readability (veil over the photo)')}</label>
     <input type="range" min="0.5" max="0.95" step="0.01" value="${b.veil}" style="max-width:320px" oninput="document.documentElement.style.setProperty('--veil',this.value)" onchange="bgSet({veil:+this.value})">`:''}
-    ${canEditTutos()?`<p class="meta">${L('Pour changer la photo du site pour tout le monde : remplacez le fichier fond-verre.jpg dans le dossier de l’appli (même nom), puis publiez.','To change the site photo for everyone: replace fond-verre.jpg in the app folder (same name), then publish.')}</p>`:''}</div>`;
+    ${canEditTutos()?`<p class="meta">${L('Pour changer la photo pour tout le monde : onglet « Textes et image ».','To change the photo for everyone: “Texts and picture” tab.')}</p>`:''}</div>`;
 }
 (function(){ const rs=renderSettings; renderSettings=function(){ rs(); const s=$('safepanel'); const h=bgPanelHTML(); if(s) s.insertAdjacentHTML('beforebegin',h); else $('app').insertAdjacentHTML('beforeend',h); }; })();
 /* ============================================================================
@@ -5514,7 +5597,7 @@ function logPanelHTML(){
       :`<p class="meta">${L('Aucune intervention terminée sur cet appareil pour l’instant.','No completed job on this device yet.')}</p>`}</div>`;
 }
 function logCsv(){
-  const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+  const q=v=>'"'+String(v==null?'':v).replace(/^[=+\-@\t\r]/,"'$&").replace(/"/g,'""')+'"';
   const rows=[['Date','Tuto','Machine','Par','Durée (min)','Version']].concat(logAll().map(r=>[new Date(r.at).toLocaleString('fr-FR'),r.title,r.machine,r.by,r.min||'',r.rev]));
   const blob=new Blob(['﻿'+rows.map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'});
   const u=URL.createObjectURL(blob), el=document.createElement('a'); el.href=u; el.download='historique-interventions-'+new Date().toISOString().slice(0,10)+'.csv';
@@ -5570,10 +5653,9 @@ function renderMachine(m){
  il ouvre l'appli directement sur la page de la machine (après connexion si besoin).
  L'adresse de l'appli est prise automatiquement quand l'appli est ouverte en ligne (https://...) ; sinon (fichier ouvert sur le
  PC), saisissez l'adresse publique de l'appli dans le champ prévu (elle est partagée par donnees.json).
- Le dessin des QR codes utilise la petite bibliothèque qrcode-generator (lib/qrcode.min.js, sinon cdnjs). */
-const QRLIB='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';
+ Le dessin des QR codes utilise la petite bibliothèque qrcode-generator (lib/qrcode.min.js). */
 let _qr=null;
-function loadQr(){ if(window.qrcode) return Promise.resolve(window.qrcode); if(_qr) return _qr; _qr=loadScriptFrom([LIB_LOCAL+'qrcode.min.js',QRLIB],()=>!!window.qrcode).then(()=>window.qrcode).catch(()=>{ _qr=null; throw new Error('qr'); }); return _qr; }
+function loadQr(){ if(window.qrcode) return Promise.resolve(window.qrcode); if(_qr) return _qr; _qr=loadScriptFrom([LIB_LOCAL+'qrcode.min.js'],()=>!!window.qrcode).then(()=>window.qrcode).catch(()=>{ _qr=null; throw new Error('qr'); }); return _qr; }
 function appBase(){
   const b=(siteCfg().baseUrl||'').trim(); if(/^https?:\/\//i.test(b)) return b.replace(/#.*$/,'');
   return /^https?:$/.test(location.protocol)?location.origin+location.pathname:'';
@@ -5843,7 +5925,7 @@ async function mvCapture(copy){
 let SITE_LOCK = '';                           // '' | 'nokey' (fichier chiffré, pas de clé ici) | 'bad' (mauvaise clé)
 const SKEY_SITE = 'sibelco_site_key';
 function siteKey(){ try { return localStorage.getItem(SKEY_SITE) || ''; } catch (e) { return ''; } }
-const b64e = u8 => { let s = ''; u8.forEach(c => s += String.fromCharCode(c)); return btoa(s); };
+const b64e = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 32768) s += String.fromCharCode.apply(null, u8.subarray(i, i + 32768)); return btoa(s); };   // par blocs : rapide même pour de gros fichiers
 const b64d = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function siteAesKey(pass, salt, it){
   const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pass), 'PBKDF2', false, ['deriveKey']);
@@ -5865,8 +5947,8 @@ function siteKeySave(){
   toast(L('Clé enregistrée sur cet appareil','Key saved on this device'));
   setTimeout(() => location.reload(), 700);            // relit donnees.json avec la clé
 }
-function siteKeyForget(){
-  if (!confirm(L('Retirer la clé de cet appareil ? Il ne pourra plus lire les données partagées chiffrées.','Remove the key from this device? It will no longer read the encrypted shared data.'))) return;
+async function siteKeyForget(){
+  if (!(await askOk(L('Retirer la clé de cet appareil ? Il ne pourra plus lire les données partagées chiffrées.','Remove the key from this device? It will no longer read the encrypted shared data.')))) return;
   try { localStorage.removeItem(SKEY_SITE); } catch (e) {} renderSettings();
 }
 function secPanel(){

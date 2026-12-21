@@ -16,6 +16,7 @@
    style.css             -> l'apparence (couleurs, cartes, boutons, menu, mode sombre...)
    app.js                -> le programme (JavaScript) : il "dessine" les pages en remplissant la zone #app
    sw.js                 -> "service worker" : garde l'appli en cache pour qu'elle marche hors connexion
+   gestion.js            -> onglets des Paramètres : sauvegardes, publication, textes, sécurité, guide de passation
    maj-version.ps1       -> à lancer après chaque modification : change le numéro de version dans sw.js
    manifest.webmanifest  -> carte d'identité de l'appli (nom, couleurs, icônes) pour l'installer comme une appli
    icon-192.png / icon-512.png -> logo Sibelco : icône de l'appli ET logo en haut à gauche
@@ -97,9 +98,10 @@
  ============================================================================
 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- SÉCURITÉ : aucun plugin (Flash…), pas de redirection de l'adresse de base, formulaires envoyés seulement vers ce site,
-     et l'adresse de l'appli n'est pas transmise aux sites ouverts depuis l'appli (Teams, liens externes). -->
-<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
+<!-- SÉCURITÉ : la page ne peut charger des programmes et n'envoyer des données que vers ce site (script-src, connect-src). Aucun
+     plugin, pas de redirection de l'adresse de base, formulaires vers ce site seulement. Vidéos : YouTube sans cookies uniquement.
+     L'adresse de l'appli n'est pas transmise aux sites ouverts depuis l'appli (Teams, liens externes). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self' blob: https://www.youtube-nocookie.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <!-- DÉMARRAGE : rien n'est affiché (bandeau, menu, pages) tant que l'appli n'a pas vérifié si quelqu'un est connecté.
      La classe « boot » est retirée par app.js dès que l'écran de connexion ou l'accueil est prêt (sécurité : 6 s au plus). -->
@@ -208,13 +210,13 @@ window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); w
  Le "toast" ci-dessous est la petite bulle de message qui apparaît en bas ("Tutoriel enregistré"...).
 -->
 <main class="wrap" id="app"></main>
-<!-- Pied de page tout en bas de chaque page : année de création, auteur (alternant) et LinkedIn -->
+<!-- Pied de page de chaque page : se modifie dans l'appli (Paramètres > Textes et image) -->
 <footer id="siteFoot" class="sitefoot noprint">
-  <span>© 2026 · Tutos Maintenance · Sibelco Reims</span>
+  <span>© 2026 · <span id="sfName">Tutos Maintenance</span></span>
   <span class="sf-sep">·</span>
-  <span><span data-sf-fr="Application créée en 2026 par Gautier Lecertisseur, alternant" data-sf-en="App created in 2026 by Gautier Lecertisseur, work-study student">Application créée en 2026 par Gautier Lecertisseur, alternant</span></span>
+  <span id="sfTxt">Application créée en 2026 par Gautier Lecertisseur, alternant</span>
   <span class="sf-sep">·</span>
-  <a href="https://www.linkedin.com/in/gautier-lecertisseur-2689962b1/" target="_blank" rel="noopener noreferrer" class="sf-li"><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M4.98 3.5a2.5 2.5 0 1 1 0 5 2.5 2.5 0 0 1 0-5zM3 9.5h4V21H3zM9.5 9.5h3.8v1.6h.06c.53-1 1.83-2.06 3.77-2.06 4.03 0 4.77 2.65 4.77 6.1V21h-4v-5.2c0-1.24-.02-2.84-1.73-2.84-1.74 0-2 1.35-2 2.75V21h-4z"/></svg>LinkedIn</a>
+  <a id="sfLink" href="https://www.linkedin.com/in/gautier-lecertisseur-2689962b1/" target="_blank" rel="noopener noreferrer" class="sf-li">LinkedIn</a>
 </footer>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -231,6 +233,8 @@ window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); w
 -->
 <script src="app.js"></script>
 <script src="machines.js"></script>
+<!-- GÉRER LE SITE : onglets des Paramètres (sauvegardes, publication, textes, sécurité, guide) -->
+<script src="gestion.js"></script>
 <!-- ANIMATIONS (apparitions, bandeau d'accueil animé...) : facultatif, retirez cette ligne pour les désactiver -->
 <script src="anim.js"></script>
 </body>
