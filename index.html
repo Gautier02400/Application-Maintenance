@@ -97,10 +97,11 @@
  ============================================================================
 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<!-- SÉCURITÉ : la page ne peut charger des programmes et n'envoyer des données que vers ce site (script-src, connect-src). Aucun
+<!-- SÉCURITÉ : la page ne peut charger des programmes et n'envoyer des données que vers ce site (script-src, connect-src),
+     plus api.github.com pour la publication automatique de l'administrateur (autopub.js). Aucun
      plugin, pas de redirection de l'adresse de base, formulaires vers ce site seulement. Vidéos : YouTube sans cookies uniquement.
      L'adresse de l'appli n'est pas transmise aux sites ouverts depuis l'appli (Teams, liens externes). -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' data: blob:; worker-src 'self' blob:; frame-src 'self' blob: https://www.youtube-nocookie.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' blob:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' data: blob: https://api.github.com; worker-src 'self' blob:; frame-src 'self' blob: https://www.youtube-nocookie.com; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="referrer" content="no-referrer">
 <!-- DÉMARRAGE : rien n'est affiché (bandeau, menu, pages) tant que l'appli n'a pas vérifié si quelqu'un est connecté.
      La classe « boot » est retirée par app.js dès que l'écran de connexion ou l'accueil est prêt (sécurité : 6 s au plus). -->
@@ -235,6 +236,8 @@ window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); w
 <!-- GÉRER LE SITE : onglets des Paramètres (sauvegardes, publication, textes, sécurité, guide) -->
 <script src="gestion.js"></script>
 <script src="depannage.js"></script>
+<!-- PUBLICATION AUTOMATIQUE : les modifications de l'administrateur partent seules sur GitHub (Paramètres > Publier) -->
+<script src="autopub.js"></script>
 <!-- ANIMATIONS (apparitions, bandeau d'accueil animé...) : facultatif, retirez cette ligne pour les désactiver -->
 <script src="anim.js"></script>
 </body>
