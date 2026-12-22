@@ -1446,7 +1446,11 @@ function renderSection(){ const v=state.view;
   else if(v==='gloss') renderGloss();
   else if(v==='custom') renderCustom(state.section,true);
   else if(v==='machines') renderMachines3D();
-  else if(v==='fiche') openFiche(state.fid); else if(v==='fedit') renderFicheEditor(); else renderList(); }
+  else if(v==='fiche') openFiche(state.fid); else if(v==='fedit') renderFicheEditor();
+  // pages qui retombaient avant sur la liste des tutos (changement de langue ou de site, bouton Retour) : chacune se réaffiche elle-même
+  else if(v==='qr') renderQR(); else if(v==='profil') renderProfile(); else if(v==='equipe') renderOrg();
+  else if(v==='model3d'&&state.id) render3DModel(state.id); else if(v==='machine'&&state.mach) renderMachine(state.mach);
+  else if(state.section==='settings') renderSettings(); else renderList(); }
 function cnt(k){ if(isCust(k)){ const c=CUST.find(x=>x.id===k); return c?(c.blocks||[]).length:0; } if(k==='jeux') return GAMES.length; if(k==='glossaire') return glItems().length; if(k==='flowsheet') return FLOW_SITES.length; if(k==='tutos') return tutos.filter(t=>!isLocked(t)).length+'/'+tutos.length; return fiches.filter(f=>f.type===k).length; }
 
 /*
@@ -4426,7 +4430,7 @@ function loadModelViewer(){
 // poi = points de la visite guidée : [y, z (hauteur), angle horizontal°, angle vertical°, distance m, x facultatif] en coordonnées Blender de la machine
 // version des fichiers 3D : ajoutée à leur adresse (…glb?v=67) pour que les navigateurs prennent tout de suite la nouvelle version
 // (GitHub les garde 10 min en cache). Mise à jour automatiquement par maj-version.ps1, en même temps que sw.js.
-const APP_VER = 'v129';
+const APP_VER = 'v130';
 const M3D_LIST=[
  // Redwave 1500 CXF 3W II (RW1405 / RW1406, Reims) : modèle refait d'après le plan coté 01-0000186_04 et la description technique CXF/CX
  {id:'redwave', file:'modeles3d/redwave.glb', col:'#d7261e', name:'Redwave 1500 CXF', orbit:'35deg 62deg auto',
@@ -5307,6 +5311,7 @@ function histRestore(s){
     else if(v==='profil') renderProfile();
     else if(v==='equipe') renderOrg();
     else if(v==='model3d'&&s.id) render3DModel(s.id);
+    else if(v==='qr') renderQR();
     else if(v==='flow') renderFlow(s.fl||undefined);
     else if(v==='gloss'){ if(typeof GL!=='undefined') GL.q=s.gl||''; renderGloss(); }
     else if(v==='edit'||v==='list'||v==='view') renderList();
@@ -5323,7 +5328,7 @@ window.addEventListener('popstate',e=>{
 });
 // Enveloppe des fonctions d'affichage : après chaque affichage, la page est inscrite dans l'historique.
 ['renderHome','renderList','openTuto','openFiche','renderFiches','renderFlow','renderGloss','renderGame','renderSettings','render3DModel',
- 'renderCustom','renderMachines3D','renderConv','renderDel','renderEditor','renderFicheEditor'].forEach(n=>{
+ 'renderCustom','renderMachines3D','renderConv','renderDel','renderEditor','renderFicheEditor','renderQR'].forEach(n=>{
   const f=window[n]; if(typeof f!=='function') return;
   window[n]=function(){ const r=f.apply(this,arguments); histPush(); return r; };
 });
