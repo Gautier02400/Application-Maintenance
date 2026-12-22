@@ -150,8 +150,8 @@ window.addEventListener('beforeunload',e=>{ if(DP.ed&&state.view==='pedit') e.pr
   const rs=renderSection; renderSection=function(){ const v=state.view; if(v==='depan') renderDepan(); else if(v==='panne') openPanne(state.id); else if(v==='pedit') DP.ed?dpForm():renderDepan(); else return rs.apply(this,arguments); };
   const c=cnt; cnt=function(k){ return k==='depan'?dpList().length:c.apply(this,arguments); };
   // recherche de l'accueil : les pannes en premier
-  const gs=gSearch; gSearch=function(q){
-    gs.apply(this,arguments); const b=$('gres'), w=gNorm(q).split(/\s+/).filter(x=>x.length>=2); if(!b||!w.length) return;
+  const gs=gSearch; gSearch=function(q,bid){
+    gs.apply(this,arguments); const b=$(bid||'gres'), w=gWords(q); if(!b||!w.length) return;
     const l=dpList().filter(p=>dpHit(p,w.join(' '))).slice(0,4); if(!l.length) return;
     const no=b.querySelector(':scope > .none'); if(no&&!b.querySelector('.gr')) no.remove();
     b.insertAdjacentHTML('afterbegin',l.map(p=>`<button class="gr" role="listitem" onclick="openPanne('${p.id}')"><span class="gk p">${L('Panne','Fault')}</span><span class="gt">${gMark(dpT(p),w)}<small>${esc(machineL(p.machine||''))}</small></span></button>`).join(''));

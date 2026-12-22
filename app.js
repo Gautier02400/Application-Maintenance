@@ -559,7 +559,7 @@ function setCat(i){ state.cat = i<0?'':CATS[i]; renderList(); }
  L'étape 2 ne peut PAS être validée avant la 1 (idem pour les suivantes) : les pastilles numérotées des étapes
  pas encore accessibles sont grisées, et gValidate() refuse aussi si on essaie de forcer.
  À la dernière étape validée : finishTuto() enregistre le tuto comme réalisé et applique la récompense (voir giveReward).
- state.done[id] = étapes validées (non sauvegardé, repart de zéro à chaque lecture) ; state.cur[id] = étape affichée.
+ state.done[id] = étapes validées (gardées sur l'appareil, sans limite de temps, par confort.js) ; state.cur[id] = étape affichée.
 */
 const firstTodo=(id,n)=>{ const d=state.done[id]||[]; let i=0; while(i<n&&d[i]) i++; return i; };
 function ytId(u){ const m=/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{11})/.exec(u||''); return m?m[1]:''; }
@@ -629,17 +629,18 @@ function safetyHTML(t){
 }
 /* « AVANT DE COMMENCER » : avant la 1re étape, la personne coche les consignes de sécurité, confirme les EPI et la consignation.
    Le bouton Commencer ne s'active qu'une fois tout coché. Pas affiché si le tuto a déjà été réalisé ou commencé. */
-const needPre=(id,t)=>!(state.pre||{})[id]&&!isDone(id)&&!(state.done[id]||[]).some(Boolean)&&!!(tEn(t).length||tPpe(t).length||(t.safety||[]).length);
+const needPre=(id,t)=>!(state.pre||{})[id]&&!isDone(id)&&(!(state.done[id]||[]).some(Boolean)||!!(state.rst||{})[id])&&!!(tEn(t).length||tPpe(t).length||(t.safety||[]).length);
 function preHTML(id,t){
   const en=tEn(t), pp=tPpe(t), it=[];
   (t.safety||[]).forEach(x=>it.push(x));
   if(pp.length) it.push(L('Je porte mes EPI : ','I am wearing my PPE: ')+pp.map(k=>lblOf(PPE,k).toLowerCase()).join(', '));
   if(en.length) it.push(L('Les énergies sont consignées (coupées, cadenassées) et l’absence d’énergie est vérifiée : ','Energies are locked out (isolated, padlocked) and zero energy is verified: ')+en.map(k=>lblOf(ENERGIES,k).toLowerCase()).join(', '));
-  return `<div class="pre"><h3>${L('Avant de commencer','Before you start')}</h3>
+  const nd=(state.done[id]||[]).filter(Boolean).length;   // tuto repris après fermeture de l'appli : on revérifie la sécurité
+  return `<div class="pre"><h3>${nd?L('Avant de reprendre','Before you resume'):L('Avant de commencer','Before you start')}</h3>${nd?`<p><b>${L(`${nd} étape${nd>1?'s':''} déjà validée${nd>1?'s':''}.`,`${nd} step${nd>1?'s':''} already done.`)}</b> ${L('L’appli a été fermée entre-temps : revérifiez la sécurité avant de continuer.','The app was closed in between: check safety again before going on.')}</p>`:''}
     <p class="meta">${L('Cochez chaque point. En cas de doute : on s’arrête et on appelle le référent.','Tick each item. If in doubt: stop and call the referent.')}</p>
     ${it.map(x=>`<label class="prechk"><input type="checkbox" onchange="preUpd()"> <span>${esc(x)}</span></label>`).join('')}
     ${(t.tools&&t.tools.length)?`<p class="meta" style="margin-top:10px">${L('Matériel à préparer','Tools to prepare')} : ${esc(t.tools.join(' · '))}</p>`:''}
-    <button class="primary" id="preGo" disabled onclick="preStart('${id}')">${L('Commencer l’intervention','Start the job')} →</button></div>`;
+    <button class="primary" id="preGo" disabled onclick="preStart('${id}')">${nd?L('Reprendre l’intervention','Resume the job'):L('Commencer l’intervention','Start the job')} →</button></div>`;
 }
 function preUpd(){ const b=$('preGo'); if(b) b.disabled=[...document.querySelectorAll('.prechk input')].some(c=>!c.checked); }
 function preStart(id){ state.pre=state.pre||{}; state.pre[id]=true; tuStart(id); const inf=document.querySelector('.tuinfo'); if(inf) inf.open=false; renderGStep(id); const b=$('gbox'); if(b&&b.scrollIntoView) b.scrollIntoView({block:'start'}); }
@@ -4430,7 +4431,7 @@ function loadModelViewer(){
 // poi = points de la visite guidée : [y, z (hauteur), angle horizontal°, angle vertical°, distance m, x facultatif] en coordonnées Blender de la machine
 // version des fichiers 3D : ajoutée à leur adresse (…glb?v=67) pour que les navigateurs prennent tout de suite la nouvelle version
 // (GitHub les garde 10 min en cache). Mise à jour automatiquement par maj-version.ps1, en même temps que sw.js.
-const APP_VER = 'v130';
+const APP_VER = 'v131';
 const M3D_LIST=[
  // Redwave 1500 CXF 3W II (RW1405 / RW1406, Reims) : modèle refait d'après le plan coté 01-0000186_04 et la description technique CXF/CX
  {id:'redwave', file:'modeles3d/redwave.glb', col:'#d7261e', name:'Redwave 1500 CXF', orbit:'35deg 62deg auto',
@@ -4963,7 +4964,7 @@ function m3Start(){
  dans la copie de secours ni dans le fichier .json (trop volumineux). Et chaque appareil a SES données : pour partager
  des tutos entre téléphones, utilisez la sauvegarde en fichier (ou un vrai serveur, non prévu ici).
  ============================================================================ */
-const BK_KEYS=[SITE_KEY,VUKEY,'sibelco_annuaire_v1','sibelco_interv_v1',RMKEY,GIKEY,TDKEY,CVKEY,TPKEY,LBLKEY,NAVKEY,FHKEY,FNKEY,FLKEY,FZKEY,GLKEY,GLEKEY,M3_TXT_KEY,KEY,UKEY,FKEY,SKEY,GSKEY,G2KEY,LANG_KEY,'sibelco_last_export','sibelco_machcfg_v1','sibelco_bg_v1','sibelco_adm_v1'];  // données à protéger
+const BK_KEYS=[SITE_KEY,VUKEY,'sibelco_annuaire_v1','sibelco_interv_v1',RMKEY,GIKEY,TDKEY,CVKEY,TPKEY,LBLKEY,NAVKEY,FHKEY,FNKEY,FLKEY,FZKEY,GLKEY,GLEKEY,M3_TXT_KEY,KEY,UKEY,FKEY,SKEY,GSKEY,G2KEY,LANG_KEY,'sibelco_last_export','sibelco_machcfg_v1','sibelco_bg_v1','sibelco_adm_v1','sibelco_reinit_v1','sibelco_encours_v1'];  // données à protéger
 const LAST_EXPORT='sibelco_last_export';
 /* ---------- MOTEUR DE SAUVEGARDE ----------
  Base IndexedDB « sibelco_backup », magasin « kv » :
@@ -5060,7 +5061,7 @@ async function askPersist(){ try{ if(navigator.storage&&navigator.storage.persis
      Après le rechargement, un bandeau résume ce qui a été fait (sessionStorage 'sibelco_sync_msg').
    - Si le stockage est plein pendant la fusion, TOUT est annulé (les anciennes données restent intactes).
  ============================================================================ */
-const SH_ARR=[KEY,FKEY,GLKEY,CVKEY], SH_OBJ=[LBLKEY,NAVKEY,FHKEY,FNKEY,FLKEY,FZKEY,M3_TXT_KEY,TPKEY,GIKEY,VUKEY,SITE_KEY,'sibelco_annuaire_v1'], SH_HASH='sibelco_shared_hash', SH_IDS='sibelco_shared_ids_v1';
+const SH_ARR=[KEY,FKEY,GLKEY,CVKEY], SH_OBJ=[LBLKEY,NAVKEY,FHKEY,FNKEY,FLKEY,FZKEY,M3_TXT_KEY,TPKEY,GIKEY,VUKEY,SITE_KEY,'sibelco_annuaire_v1','sibelco_reinit_v1'], SH_HASH='sibelco_shared_hash', SH_IDS='sibelco_shared_ids_v1';
 const SH_PREV='sibelco_shared_prev_v1', SH_COPY=[KEY,FKEY], SYNC_MSG='sibelco_sync_msg';   // SH_COPY = listes où un conflit garde une copie locale
 const shHash=t=>{ let h=5381; for(let i=0;i<t.length;i++) h=((h<<5)+h+t.charCodeAt(i))|0; return t.length+':'+h; };
 async function sharedSync(){
@@ -5291,8 +5292,8 @@ mountLogos(); netUpdate(); instUpdate();
     les fiches (titre, machine, texte) et les mots-clés (mot, définition). Un clic ouvre directement l'élément. (gSearch)
 */
 let histLock=false;
-function histSnap(){ return {view:state.view,section:state.section,id:state.id||null,fid:state.fid||null,mach:state.mach||null,fl:(typeof FL!=='undefined'&&FL.site)||null,gl:(typeof GL!=='undefined'&&GL.q)||''}; }
-const histSame=(a,b)=>!!a&&!!b&&a.view===b.view&&a.section===b.section&&a.id===b.id&&a.fid===b.fid&&(a.mach||null)===(b.mach||null);
+function histSnap(){ return {view:state.view,section:state.section,id:state.id||null,fid:state.fid||null,mach:state.mach||null,fl:(typeof FL!=='undefined'&&FL.site)||null,gl:(typeof GL!=='undefined'&&GL.q)||'',gst:state.view==='settings'&&typeof GST!=='undefined'?GST:''}; }   // gst = onglet des Paramètres
+const histSame=(a,b)=>!!a&&!!b&&a.view===b.view&&a.section===b.section&&a.id===b.id&&a.fid===b.fid&&(a.mach||null)===(b.mach||null)&&(a.gst||'')===(b.gst||'');
 function histPush(over){
   if(histLock||document.body.classList.contains('nolog')) return;
   const s=Object.assign(histSnap(),over||{}), cur=history.state&&history.state.sib;
@@ -5303,7 +5304,7 @@ function histRestore(s){
   try{
     if(typeof m3Stop==='function') m3Stop();
     Object.assign(state,{view:s.view,section:s.section,id:s.id,fid:s.fid});
-    const v=s.view;
+    const v=s.view; if(v==='settings'&&s.gst&&typeof GST!=='undefined') GST=s.gst;   // retour : même onglet des Paramètres
     if(v==='view'&&s.id&&tutos.some(t=>t.id===s.id)) openTuto(s.id);
     else if(v==='fiche'&&s.fid&&fiches.some(f=>f.id===s.fid)) openFiche(s.fid);
     else if(v==='fiche'||v==='fedit'||v==='fiches') renderFiches(s.section);
@@ -5350,15 +5351,17 @@ function resumeHTML(){
 }
 
 /* c) RECHERCHE GLOBALE (accueil) : jusqu'à 10 résultats, les termes trouvés sont surlignés. */
+// mots cherchés : sans accents, et sans le « s » ou « x » final (« buses » trouve aussi « buse »)
+const gWords=q=>gNorm(q).split(/\s+/).filter(w=>w.length>=2).map(w=>w.length>3?w.replace(/[sx]$/,''):w);
 const gNorm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 function gMark(txt,words){
   let h=esc(txt||'');
-  words.forEach(w=>{ if(!w) return; const re=new RegExp('('+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','ig'); h=h.replace(re,'<mark>$1</mark>'); });
+  words.forEach(w=>{ if(!w) return; const re=new RegExp('('+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&').replace(/[aeiouc]/g,c=>({a:'[aàâä]',e:'[eéèêë]',i:'[iîï]',o:'[oôö]',u:'[uùûü]',c:'[cç]'})[c])+')','ig'); h=h.replace(re,'<mark>$1</mark>'); });
   return h;
 }
-function gSearch(q){
-  const box=$('gres'); if(!box) return;
-  const words=gNorm(q).split(/\s+/).filter(w=>w.length>=2);
+function gSearch(q,bid){   // bid = où afficher les résultats (accueil : gres ; fenêtre de recherche : gsRes)
+  const box=$(bid||'gres'); if(!box) return;
+  const words=gWords(q);
   if(!words.length){ box.innerHTML=''; return; }
   const hit=s=>{ const n=gNorm(s); return words.every(w=>n.includes(w)); };
   const res=[];
@@ -5366,12 +5369,13 @@ function gSearch(q){
     if(hit([t.title,t.machine,t.category,t.level].join(' '))||hit(steps)) res.push({k:'t',id:t.id,title:t.title,sub:[catL(t.category),machineL(t.machine),levelL(t.level)].filter(Boolean).join(' · '),lock:isLocked(raw)}); });
   fiches.forEach(f=>{ if(hit([f.title,f.machine,f.text].join(' '))) res.push({k:'f',id:f.id,title:f.title,sub:({constructeur:T('nav_cons'),consommables:T('nav_cons2'),presentation:T('nav_pres')})[f.type]||f.type}); });
   if(typeof glItems==='function') glItems().forEach(g=>{ const w=lang==='en'&&g.word_en?g.word_en:g.word, d=lang==='en'&&g.def_en?g.def_en:g.def; if(hit(w+' '+d)) res.push({k:'g',word:g.word,title:w,sub:d}); });
+  if(typeof mxAll==='function') mxAll().forEach(m=>{ if(hit([m.label,m.brand,m.model,m.siteName].join(' '))) res.push({k:'m',id:m.k,title:m.label,sub:[m.brand,m.model,m.siteName].filter(Boolean).join(' · ')}); });
   // Les titres qui contiennent le mot d'abord, puis le reste, 10 résultats maximum.
   res.sort((a,b)=>(hit(b.title)?1:0)-(hit(a.title)?1:0));
   const top=res.slice(0,10);
-  const KL={t:L('Tuto','Tutorial'),f:L('Fiche','Sheet'),g:L('Mot','Word')};
+  const KL={t:L('Tuto','Tutorial'),f:L('Fiche','Sheet'),g:L('Mot','Word'),m:L('Machine','Machine')};
   box.innerHTML=top.length?top.map(r=>{
-    const act=r.k==='t'?`openTuto('${esc(r.id)}')`:r.k==='f'?`openFiche('${esc(r.id)}')`:`GL.q=${esc(JSON.stringify(r.word))};renderGloss()`;
+    const act=r.k==='t'?`openTuto('${esc(r.id)}')`:r.k==='f'?`openFiche('${esc(r.id)}')`:r.k==='m'?`mxGo('${esc(r.id)}')`:`GL.q=${esc(JSON.stringify(r.word))};renderGloss()`;
     return `<button class="gr" role="listitem" onclick="${act}"><span class="gk ${r.k}">${esc(KL[r.k])}</span><span class="gt">${gMark(r.title,words)}${r.lock?L(' (verrouillé)',' (locked)'):''}<small>${gMark(r.sub,words)}</small></span></button>`;
   }).join('')+(res.length>10?`<div class="none">${res.length-10} ${esc(L('autres résultats : précisez la recherche.','more results: refine your search.'))}</div>`:'')
   :`<div class="none">${esc(L('Aucun résultat.','No result.'))}</div>`;
@@ -5560,7 +5564,7 @@ function avUpdate(){
 }
 function avClose(){ const m=$('avMenu'); if(m) m.remove(); const b=$('bAvatar'); if(b) b.setAttribute('aria-expanded','false');
   document.removeEventListener('click',avOut,true); document.removeEventListener('keydown',avKey,true); }
-function avOut(e){ const m=$('avMenu'); if(m&&!m.contains(e.target)&&!$('bAvatar').contains(e.target)) avClose(); }
+function avOut(e){ const m=$('avMenu'); if(m&&!m.contains(e.target)&&!$('bAvatar').contains(e.target)){ e.preventDefault(); e.stopPropagation(); avClose(); } }   // toucher à côté ferme le menu, sans activer ce qui est dessous
 function avKey(e){ if(e.key==='Escape') avClose(); }
 function avGo(k){ avClose(); if(k==='logout') logout(); else go(k); }
 function avMenu(e){
@@ -5580,7 +5584,7 @@ function avMenu(e){
 }
 (function(){ const bn=buildNav; buildNav=function(){ const r=bn.apply(this,arguments); avUpdate(); return r; }; })();
 (function(){ const lo=logout; logout=function(){ avClose(); lo.apply(this,arguments); avUpdate(); }; })();
-window.addEventListener('resize',()=>avClose());
+{ let w=innerWidth; window.addEventListener('resize',()=>{ if(innerWidth!==w){ w=innerWidth; avClose(); } }); }   // la barre d'adresse du téléphone change la hauteur : le menu doit rester ouvert
 avUpdate();
 /* Paramètres > Application : installer ou DÉSINSTALLER l'appli (le bandeau n'affiche plus que « Installer », et seulement si elle n'est pas installée) */
 (function(){ const rs=renderSettings; renderSettings=function(){ rs();

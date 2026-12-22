@@ -16,14 +16,14 @@ const gsAgo=t=>{ if(!t) return L('jamais','never'); const d=Math.floor((Date.now
 const gsN=(n,s,p)=>n+' '+(n>1?p:s);
 const gsLs=k=>{ try{ return localStorage.getItem(k); }catch(e){ return null; } };
 const gsSet=(k,v)=>{ try{ localStorage.setItem(k,v); return true; }catch(e){ toast(T('storage_full')); return false; } };
-function gsTabs(){ return [['compte',L('Mon compte','My account')],['etat',L('À faire','To do')],['textes',L('Textes et image','Texts and picture')],['users',L('Utilisateurs','Users')],['tutos',L('Tutos','Tutorials')],['sauv',L('Sauvegardes','Backups')],['publier',L('Publier','Publish')],['secu',L('Sécurité','Security')]]; }
+function gsTabs(){ return [['compte',L('Mon compte','My account')],['etat',L('À faire','To do')],['textes',L('Textes et image','Texts and picture')],['users',L('Utilisateurs','Users')],['tutos',L('Suivi des tutos','Tutorial follow-up')],['sauv',L('Sauvegardes','Backups')],['publier',L('Publier','Publish')],['secu',L('Sécurité','Security')]]; }
 function gsGo(t){ GST=t; renderSettings(); window.scrollTo(0,0); }
 
 /* ---------- ce qui n'est pas encore publié ---------- */
 function gsData(){ const data={}; [...SH_ARR,...SH_OBJ].forEach(k=>{ const v=gsLs(k); if(v!==null) data[k]=v; }); return data; }
 function gsKind(k){ return ({[KEY]:L('Tutos','Tutorials'),[FKEY]:L('Fiches','Sheets'),[GLKEY]:L('Mots-clés','Keywords'),[DPKEY]:L('Pannes','Faults'),[CVKEY]:'Flowsheets',[LBLKEY]:L('Noms des menus et textes','Menu names and texts'),[NAVKEY]:L('Ordre du menu et onglets','Menu order and tabs'),
   [FHKEY]:L('Flowsheets masqués','Hidden flowsheets'),[FNKEY]:L('Noms des flowsheets','Flowsheet names'),[FLKEY]:L('Équipements du flowsheet','Flowsheet equipment'),[FZKEY]:L('Zones du flowsheet','Flowsheet zones'),[M3_TXT_KEY]:L('Textes des machines 3D','3D machine texts'),
-  [TPKEY]:L('Photos de l’accueil','Home photos'),[GIKEY]:L('Images des jeux','Game pictures'),[VUKEY]:L('Photos « Ce que la machine voit »','“What the machine sees” pictures'),[SITE_KEY]:L('Réglages du site','Site settings'),sibelco_annuaire_v1:L('Annuaire','Directory'),sibelco_machcfg_v1:L('Machines et sites','Machines and sites')})[k]||k; }
+  [TPKEY]:L('Photos de l’accueil','Home photos'),[GIKEY]:L('Images des jeux','Game pictures'),[VUKEY]:L('Photos « Ce que la machine voit »','“What the machine sees” pictures'),[SITE_KEY]:L('Réglages du site','Site settings'),sibelco_annuaire_v1:L('Annuaire','Directory'),sibelco_reinit_v1:L('Validations de tutos réinitialisées','Reset tutorial validations'),sibelco_machcfg_v1:L('Machines et sites','Machines and sites')})[k]||k; }
 function gsDiff(){
   let p=null; try{ p=JSON.parse(gsLs(SH_PREV)); }catch(e){}
   if(!p) return {never:true,n:0,l:[]};

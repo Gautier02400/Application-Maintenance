@@ -37,6 +37,7 @@ function siteNm() { try { return window.mxSite ? window.mxSite().name : 'Reims';
         '<h1 class="sl-t">' + title.split('|').map(function (w) { return '<span><span>' + esc(w) + '</span></span>'; }).join('') + '</h1>' +
         '<p class="sl-p">' + esc(sub) + '</p>' +
         '<div class="sl-cta"><button class="primary" type="button" onclick="go(\'tutos\')">' + tr('Ouvrir les tutos', 'Open tutorials') + '</button>' +
+        '<button type="button" onclick="go(\'depan\')">' + tr('Une panne ?', 'A fault?') + '</button><button type="button" class="sl-find" onclick="searchOpen()">' + tr('Rechercher', 'Search') + '</button>' +
         '<button type="button" class="sl-down">' + tr('Découvrir', 'Discover') + ' ' + ((window.MXI && MXI.down) || '') + '</button>' + (window.mxAdmin && mxAdmin() ? '<button type="button" class="sl-admed" onclick="mxEditHome()">' + ((window.MXI && MXI.edit) || '') + tr('Modifier l’accueil', 'Edit home') + '</button>' : '') + '</div></div>' +
         '<div class="sl-globe"><div class="logo3d big"></div><div class="wordmark">SIBELCO</div></div>' +
         '<div class="sl-cue" aria-hidden="true"><i></i></div>' +
@@ -54,6 +55,12 @@ function siteNm() { try { return window.mxSite ? window.mxSite().name : 'Reims';
     if (tiles) Array.prototype.slice.call(tiles.children).forEach(function (c) { track.appendChild(c); });
     if (foot) root.querySelector('.sl-foot .sl-in').appendChild(foot);
     if (tiles) tiles.remove();
+    if (mobile()) {   // téléphone : rubriques tout de suite, et la présentation (machine 3D, technologies…) seulement si on la demande
+      root.insertBefore(root.querySelector('.sl-rail'), root.querySelector('.sl-sheet')); root.classList.add('sl-short');
+      var mb = document.createElement('div'); mb.className = 'sl-more'; mb.innerHTML = '<button type="button">' + tr('Découvrir le tri optique', 'Discover optical sorting') + '</button><p class="meta">' + tr('Machine 3D, technologies, étapes du process.', '3D machine, technologies, process steps.') + '</p>';
+      root.insertBefore(mb, root.querySelector('.sl-sheet').nextSibling);
+      mb.firstChild.addEventListener('click', function () { root.classList.remove('sl-short'); mb.remove(); layout(); var m = root.querySelector('.sl-mach') || root.querySelector('.sl-tech'); if (m) window.scrollTo(0, m.offsetTop - hh()); });
+    }
     app.appendChild(root);
     document.body.classList.add('sl-on');
     root.querySelector('.sl-down').addEventListener('click', function () { glideTo(root.querySelector('.sl-sheet').offsetTop - hh()); });

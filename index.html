@@ -17,6 +17,7 @@
    app.js                -> le programme (JavaScript) : il "dessine" les pages en remplissant la zone #app
    sw.js                 -> "service worker" : garde l'appli en cache pour qu'elle marche hors connexion
    gestion.js            -> onglets des Paramètres : sauvegardes, publication, textes, sécurité, guide de passation
+   confort.js            -> recherche partout, tuto commencé gardé, brouillons, utilisation au clavier
    maj-version.ps1       -> à lancer après chaque modification : change le numéro de version dans sw.js
    manifest.webmanifest  -> carte d'identité de l'appli (nom, couleurs, icônes) pour l'installer comme une appli
    icon-192.png / icon-512.png -> logo Sibelco : icône de l'appli ET logo en haut à gauche
@@ -238,6 +239,8 @@ window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); w
 <script src="depannage.js"></script>
 <!-- PUBLICATION AUTOMATIQUE : les modifications de l'administrateur partent seules sur GitHub (Paramètres > Publier) -->
 <script src="autopub.js"></script>
+<!-- CONFORT : recherche partout, tuto commencé gardé, brouillons, clavier -->
+<script src="confort.js"></script>
 <!-- ANIMATIONS (apparitions, bandeau d'accueil animé...) : facultatif, retirez cette ligne pour les désactiver -->
 <script src="anim.js"></script>
 </body>
