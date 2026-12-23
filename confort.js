@@ -201,7 +201,18 @@
 
   /* ---------- 4 bis. PARAMÈTRES : toujours ouverts sur « Mon compte » quand on clique sur Paramètres ----------
      Avant, la page rouvrait le dernier onglet visité (souvent celui des tutos). */
-  { const f=window.go; window.go=function(k){ if(k==='settings') GST='compte'; return f.apply(this,arguments); }; }
+  { const f=window.go; window.go=function(k){ if(k==='settings') GST='compte'; const r=f.apply(this,arguments); if(k==='settings') window.scrollTo(0,0); return r; }; }
+  /* Protection : pendant 2 s après l'ouverture de Paramètres, seul un nouveau clic (ou le bouton Retour) peut afficher les tutos.
+     Un double-clic ne compte pas comme un nouveau clic. Ce qui est bloqué est noté dans localStorage 'sibelco_nav_trace' (sur l'appareil). */
+  let sT=0, act=0, blk=false;
+  const late=()=>Date.now()-sT<2000;
+  window.addEventListener('click',e=>{ if(e.isTrusted&&Date.now()-sT<450&&!e.target.closest('.gsnav,.gspick')){ e.preventDefault(); e.stopPropagation(); } },true);
+  ['pointerdown','keydown'].forEach(n=>window.addEventListener(n,()=>{ if(Date.now()-sT>=450) act=Date.now(); },true));
+  { const f=window.renderSettings; window.renderSettings=function(){ if(state.view!=='settings') sT=Date.now(); return f.apply(this,arguments); }; }
+  ['renderList','openTuto'].forEach(n=>{ const f=window[n]; window[n]=function(){
+    if(!blk&&!histLock&&late()&&act<=sT){ try{ localStorage.setItem('sibelco_nav_trace',JSON.stringify({f:n,v:APP_VER,at:new Date().toISOString(),d:String(new Error().stack).slice(0,900)})); }catch(e){}
+      blk=true; try{ renderSettings(); }finally{ blk=false; } return; }
+    return f.apply(this,arguments); }; });
 
   /* ---------- 4 ter. TÉLÉPHONE : barre d'onglets en bas ; langue et installation dans le menu de la photo ---------- */
   const svg=p=>`<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;

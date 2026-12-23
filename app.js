@@ -1033,7 +1033,7 @@ function coverEdHTML(){
   const d=state.draft;
   return `<label>${L('Image d’illustration (affichée sur la carte, facultatif)','Cover image (shown on the card, optional)')}</label>
    <div class="row"><input type="file" accept="image/*" style="max-width:320px" onchange="addCover(this)">${d.cover?`<button class="small" onclick="coverFrame()">${L('Cadrer / zoomer','Frame / zoom')}</button><button class="small danger" onclick="rmCover()">${L('Retirer l’image','Remove image')}</button>`:''}</div>
-   ${d.cover?`<div class="card tcard" style="max-width:300px;margin-top:8px;cursor:default"><div class="cover${frameAttrs(d.coverFit,d.coverPos,d.coverZoom).cls}" style="${frameAttrs(d.coverFit,d.coverPos,d.coverZoom).style}"><img src="${imgUrl(d.cover)}" alt=""></div><span class="meta">${L('Aperçu de la carte','Card preview')}</span></div>`:''}`;
+   ${d.cover?`<div class="card tcard" style="max-width:300px;margin-top:8px;cursor:var(--cur1,default)"><div class="cover${frameAttrs(d.coverFit,d.coverPos,d.coverZoom).cls}" style="${frameAttrs(d.coverFit,d.coverPos,d.coverZoom).style}"><img src="${imgUrl(d.cover)}" alt=""></div><span class="meta">${L('Aperçu de la carte','Card preview')}</span></div>`:''}`;
 }
 function addCover(inp){
   const f=inp.files&&inp.files[0]; if(!f) return;
@@ -1259,7 +1259,7 @@ function frameDialog(src,cfg,title,onSave){
   const fill=cfg.fit==='fill', p=String(cfg.pos||'50% 50%').split(' ').map(v=>parseInt(v)||50), z=+cfg.zoom||100;
   const d=document.createElement('div'); d.id='lbModal'; d.className='flmodal';
   d.innerHTML=`<div class="panel"><h3 style="margin-top:0">${L('Cadrage de la photo','Photo framing')}</h3>
-   <div class="tiles" style="grid-template-columns:1fr;margin:0 0 10px"><div class="card tcard" style="cursor:default"><div class="cover${fill?' fill':''}" id="tfPrev" style="--op:${p[0]}% ${p[1]}%;--oz:${z/100};touch-action:none"><img src="${imgUrl(src)}" alt="" draggable="false"></div><h3>${esc(title||'')}</h3></div></div>
+   <div class="tiles" style="grid-template-columns:1fr;margin:0 0 10px"><div class="card tcard" style="cursor:var(--cur1,default)"><div class="cover${fill?' fill':''}" id="tfPrev" style="--op:${p[0]}% ${p[1]}%;--oz:${z/100};touch-action:none"><img src="${imgUrl(src)}" alt="" draggable="false"></div><h3>${esc(title||'')}</h3></div></div>
    <label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="radio" name="tfm" value="fit" ${fill?'':'checked'} onchange="tfUpd()"> ${L('Photo entière (rien n’est coupé)','Whole photo (nothing cropped)')}</label>
    <label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="radio" name="tfm" value="fill" ${fill?'checked':''} onchange="tfUpd()"> ${L('Remplir le cadre (zoom et position réglables)','Fill the frame (zoom and position adjustable)')}</label>
    <div id="tfPos" style="${fill?'':'opacity:.4;pointer-events:none'}">
@@ -2974,7 +2974,7 @@ function fCoverEdHTML(){
   const d=state.fd;
   return `<label>${L('Image d’illustration (affichée sur la carte, facultatif)','Cover image (shown on the card, optional)')}</label>
    <div class="row"><input type="file" accept="image/*" style="max-width:320px" onchange="addFCover(this)">${d.cover?`<button class="small" onclick="fCoverFrame()">${L('Cadrer / zoomer','Frame / zoom')}</button><button class="small danger" onclick="rmFCover()">${L('Retirer l’image','Remove image')}</button>`:''}</div>
-   ${d.cover?`<div class="card tcard" style="max-width:300px;margin-top:8px;cursor:default"><div class="cover${frameAttrs(d.coverFit,d.coverPos,d.coverZoom).cls}" style="${frameAttrs(d.coverFit,d.coverPos,d.coverZoom).style}"><img src="${imgUrl(d.cover)}" alt=""></div><span class="meta">${L('Aperçu de la carte','Card preview')}</span></div>`:''}`;
+   ${d.cover?`<div class="card tcard" style="max-width:300px;margin-top:8px;cursor:var(--cur1,default)"><div class="cover${frameAttrs(d.coverFit,d.coverPos,d.coverZoom).cls}" style="${frameAttrs(d.coverFit,d.coverPos,d.coverZoom).style}"><img src="${imgUrl(d.cover)}" alt=""></div><span class="meta">${L('Aperçu de la carte','Card preview')}</span></div>`:''}`;
 }
 function addFCover(inp){
   const f=inp.files&&inp.files[0]; if(!f) return;
@@ -4431,7 +4431,7 @@ function loadModelViewer(){
 // poi = points de la visite guidée : [y, z (hauteur), angle horizontal°, angle vertical°, distance m, x facultatif] en coordonnées Blender de la machine
 // version des fichiers 3D : ajoutée à leur adresse (…glb?v=67) pour que les navigateurs prennent tout de suite la nouvelle version
 // (GitHub les garde 10 min en cache). Mise à jour automatiquement par maj-version.ps1, en même temps que sw.js.
-const APP_VER = 'v131';
+const APP_VER = 'v132';
 const M3D_LIST=[
  // Redwave 1500 CXF 3W II (RW1405 / RW1406, Reims) : modèle refait d'après le plan coté 01-0000186_04 et la description technique CXF/CX
  {id:'redwave', file:'modeles3d/redwave.glb', col:'#d7261e', name:'Redwave 1500 CXF', orbit:'35deg 62deg auto',
@@ -4566,7 +4566,7 @@ function m3dInfo(){
     box.innerHTML=`<h3 style="margin-top:0">${L('Principe du tri optique','How optical sorting works')}</h3>
       <ol class="m3dcycle"><li><b>${L('Détection','Detection')}</b> ${L('par les caméras et capteurs','by cameras and sensors')}</li><li><b>${L('Analyse','Analysis')}</b> ${L('par l’ordinateur','by the computer')}</li><li><b>${L('Éjection','Ejection')}</b> ${L('par air comprimé (rampe de buses)','by compressed air (nozzle bar)')}</li></ol>
       <p class="meta">${L('Dans l’animation, le verre (vert, blanc, brun) passe de l’alimentation vibrante à la goulotte, tombe devant les caméras puis dans la sortie « bon ». Chaque seconde, un indésirable passe et il est soufflé vers la sortie « rejet ». Choisissez une technologie au-dessus pour voir SA caméra (une seule à la fois).','In the animation, glass goes from the feeder to the chute, falls past the cameras into the “good” outlet. Every second an undesirable is blown into the “reject” outlet. Pick a technology above to see ITS camera (one at a time).')}</p>
-      ${M3D_TECH.map(([k,c,col])=>`<div class="m3dpart" onclick="m3dTech('${k}')" style="cursor:pointer"><i style="background:${col}"></i><div><b>${esc(techName(k))}</b><p>${esc(L(M3D_HOW[k].fr,M3D_HOW[k].en))}</p></div></div>`).join('')}
+      ${M3D_TECH.map(([k,c,col])=>`<div class="m3dpart" onclick="m3dTech('${k}')" style="cursor:var(--cur2,pointer)"><i style="background:${col}"></i><div><b>${esc(techName(k))}</b><p>${esc(L(M3D_HOW[k].fr,M3D_HOW[k].en))}</p></div></div>`).join('')}
       <details class="m3dmore"><summary>${L('Le recyclage du verre en 7 étapes','Glass recycling in 7 steps')}</summary><ol>${M3D_PROCESS.map(p=>`<li><b>${esc(p[0])}</b> : ${esc(p[1])}${p[0]==='Tri optique'?' ← '+L('cette machine','this machine'):''}</li>`).join('')}</ol></details>
       <details class="m3dmore"><summary>${L('Les indésirables retirés par le tri optique','Undesirables removed by optical sorting')}</summary><ul>${M3D_INDES.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>
       <details class="m3dmore"><summary>${L('Vocabulaire (10 mots)','Vocabulary (10 words)')}</summary><dl class="m3dvocab">${M3D_VOCAB.map(v=>`<dt>${esc(v[0])}</dt><dd>${esc(v[1])}</dd>`).join('')}</dl></details>`;
@@ -5427,7 +5427,7 @@ function bgPanelHTML(){
   const b=bgGet(), opt=(v,t)=>`<label class="bgopt"><input type="radio" name="bgm" value="${v}" ${b.mode===v?'checked':''} onchange="bgSet({mode:'${v}'});renderSettings()"> ${t}</label>`;
   return `<div class="panel" id="bgpanel"><h3 style="margin-top:0">${L('Fond d’écran','Background')}</h3>
     <div class="row" style="gap:16px">${opt('site',L('Photo du site','Site photo'))}${opt('custom',L('Ma photo','My photo'))}${opt('none',L('Uni','Plain'))}</div>
-    <div class="row" style="margin-top:8px"><label class="btn small" style="cursor:pointer">${L('Choisir une photo…','Choose a photo…')}<input type="file" accept="image/*" class="hidden" onchange="bgPick(this)"></label>
+    <div class="row" style="margin-top:8px"><label class="btn small" style="cursor:var(--cur2,pointer)">${L('Choisir une photo…','Choose a photo…')}<input type="file" accept="image/*" class="hidden" onchange="bgPick(this)"></label>
       <span class="meta">${L('La photo reste sur cet appareil.','The photo stays on this device.')}</span></div>
     ${b.mode!=='none'?`<label>${L('Lisibilité (voile sur la photo)','Readability (veil over the photo)')}</label>
     <input type="range" min="0.5" max="0.95" step="0.01" value="${b.veil}" style="max-width:320px" oninput="document.documentElement.style.setProperty('--veil',this.value)" onchange="bgSet({veil:+this.value})">`:''}
@@ -5476,7 +5476,7 @@ function renderProfile(){
   $('app').innerHTML=`<div class="panel profhd">${avatar(u,96)}<div><h2 style="margin:0">${esc(u.name||u.id)}</h2><div class="meta">${esc(u.poste||L('Poste non renseigné','Job not set'))}${u.site?' · '+esc(u.site):''}</div>
       <div class="row" style="gap:6px;margin-top:6px"><span class="cls cls${u.cls}">${esc(clsL(u.cls))}</span>${u.annuaire?`<span class="tag valide">${L('Visible dans l’annuaire','Listed in the directory')}</span>`:''}</div>${contactHTML(u)}</div></div>
    <div class="panel"><h3 style="margin-top:0">${L('Modifier mon profil','Edit my profile')}</h3>
-    <label>${L('Photo de profil','Profile picture')}</label><div class="row"><span id="profPv">${avatar(u,64)}</span><label class="btn small" style="cursor:pointer">${L('Choisir une photo…','Choose a photo…')}<input type="file" accept="image/*" class="hidden" onchange="profPhoto(this)"></label>${u.photo?`<button class="small danger" onclick="PROF_PHOTO='';$('profPv').innerHTML=avatar({name:settings.name,cls:settings.cls},64)">${L('Retirer','Remove')}</button>`:''}</div>
+    <label>${L('Photo de profil','Profile picture')}</label><div class="row"><span id="profPv">${avatar(u,64)}</span><label class="btn small" style="cursor:var(--cur2,pointer)">${L('Choisir une photo…','Choose a photo…')}<input type="file" accept="image/*" class="hidden" onchange="profPhoto(this)"></label>${u.photo?`<button class="small danger" onclick="PROF_PHOTO='';$('profPv').innerHTML=avatar({name:settings.name,cls:settings.cls},64)">${L('Retirer','Remove')}</button>`:''}</div>
     <label>${L('Nom Prénom','Full name')}</label><input id="pfName" value="${esc(u.name||'')}">
     <label>${L('Poste / fonction','Job / role')}</label><input id="pfPoste" value="${esc(u.poste||'')}" placeholder="${esc(L('Ex : technicien de maintenance, coordinateur tri optique…','e.g. maintenance technician, optical sorting coordinator…'))}">
     <label>${L('Site','Site')}</label><select id="pfSite"><option value="">${L('Non renseigné','Not set')}</option>${sites.map(s=>`<option ${u.site===s?'selected':''}>${esc(s)}</option>`).join('')}${u.site&&!sites.includes(u.site)?`<option selected>${esc(u.site)}</option>`:''}</select>
@@ -5504,25 +5504,34 @@ function people(){
     p.email=u.annuaire||u.id===settings.id||canEditTutos()?(u.email||''):''; p.tel=u.annuaire||u.id===settings.id||canEditTutos()?(u.tel||''):''; map[u.id]=p; });
   return Object.values(map);
 }
+let ORGS='', ORGC=0;   // site affiché et nombre de colonnes de l'organigramme
+// tous les sites sur une seule ligne si chacun a au moins 125 px (sinon arbre sur 4, 2 ou 1 colonnes)
+const orgCols=n=>{ const w=Math.min(1700,document.body.clientWidth-(parseFloat(getComputedStyle(document.body).paddingLeft)||0))-70; return innerWidth>=1000?(n>1&&w/n>=125?n:4):innerWidth>=600?2:1; };
+let ORGN=0;
+function orgOpen(e,el){ if(e.target.closest('button')) return; const o=el.classList.contains('open'); document.querySelectorAll('.orgsite.open').forEach(x=>x.classList.remove('open')); if(!o) el.classList.add('open'); }   // tablette : toucher une case la fait grossir
+window.addEventListener('resize',()=>{ if(state.view==='equipe'&&ORGC&&ORGC!==orgCols(ORGN)) renderOrg(ORGS); });
 function renderOrg(site){
+  ORGS=site||''; const me=(typeof settings!=='undefined'&&settings&&settings.id)||'';
   state.section='equipe'; state.view='equipe'; $('filters').classList.add('hidden'); buildNav();
   const all=people(), sites=[...new Set([...siteNames(),...all.map(p=>p.site).filter(Boolean)])];
-  const card=p=>`<button class="orgp" onclick="orgShow('${esc(p.id)}')">${avatar(p,44)}<span><b>${esc(p.name)}</b><span class="meta">${esc(p.poste||clsL(p.cls))}</span></span></button>`;
+  const card=p=>`<button class="orgp${p.id===me?' me':''}" onclick="orgShow('${esc(p.id)}')">${avatar(p,38)}<span><b>${esc(p.name)}${p.id===me?` <i>${L('Vous','You')}</i>`:''}</b><span class="meta">${esc(p.poste||clsL(p.cls))}</span></span></button>`;
+  const mine=(all.find(p=>p.id===me)||{}).site||'';
   const by=(l,f)=>l.filter(f).sort((a,b)=>b.cls-a.cls||a.name.localeCompare(b.name));
   const admins=by(all,p=>p.cls>=4);
   const block=s=>{ const inS=all.filter(p=>(p.site||'')===s&&p.cls<4), ref=by(inS,p=>p.cls===3), eq=by(inS,p=>p.cls<3);
     if(!ref.length&&!eq.length&&s==='') return '';
     const sid=s&&canSite()?siteIdOf(s):'';
-    return `<div class="orgsite"><h3>${esc(s||L('Site non renseigné','Site not set'))}${sid?` <button class="small noprint orgsed" onclick="mxEditSite('${esc(sid)}')" title="${esc(L('Modifier ou supprimer ce site','Edit or delete this site'))}">${L('Modifier le site','Edit site')}</button>`:''}</h3>
-      <div class="orglvl"><span class="meta">${L('Référents','Referents')}</span><div class="orgrow">${ref.map(card).join('')||`<span class="meta">—</span>`}</div></div>
-      <div class="orgline"></div>
-      <div class="orglvl"><span class="meta">${L('Équipe','Team')}</span><div class="orgrow">${eq.map(card).join('')||`<span class="meta">—</span>`}</div></div></div>`; };
+    const n=ref.length+eq.length, lvl=(t,l,c)=>l.length?`<div class="orglvl ${c}"><span class="orgk">${t}</span>${l.map(card).join('')}</div>`:'';   // un niveau vide ne prend pas de place
+    return `<div class="orgcard${n?'':' vide'}"><div class="orghd"><div><h3>${esc(s||L('Site non renseigné','Site not set'))}</h3><span class="orgn">${s&&s===mine?L('Votre site','Your site')+' · ':''}${n?n+' '+(n>1?L('personnes','people'):L('personne','person')):L('0 personne','0 people')}</span></div>${sid?`<button class="small noprint orgsed" onclick="mxEditSite('${esc(sid)}')" title="${esc(L('Modifier ou supprimer ce site','Edit or delete this site'))}" aria-label="${esc(L('Modifier le site','Edit site')+' '+s)}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg></button>`:''}</div>
+      ${n?`<div class="orgbd">${lvl(L('Référents','Referents'),ref,'ref')}${lvl(L('Équipe','Team'),eq,ref.length?'eq':'')}</div>`:`<div class="orgbd"><p class="meta orgnone">${L('Personne pour l’instant','Nobody yet')}</p></div>`}</div>`; };
+
   const shown=site?[site]:[...sites,''];
   $('app').innerHTML=`<div class="row noprint" style="margin:8px 0;gap:8px;flex-wrap:wrap;align-items:center"><h2 style="margin:0">${L('Équipe et organigramme','Team and org chart')}</h2>
       <select style="width:auto" onchange="renderOrg(this.value)"><option value="">${L('Tous les sites','All sites')}</option>${sites.map(s=>`<option ${s===site?'selected':''}>${esc(s)}</option>`).join('')}</select>
       <button onclick="renderProfile()">${L('Mon profil','My profile')}</button>${canSite()?`<button class="primary" onclick="mxEditSite()" title="${esc(L('Le site est aussi ajouté à la carte des sites','The site is also added to the site map'))}">＋ ${L('Ajouter un site','Add a site')}</button>`:''}</div>
-    <div class="panel org"><div class="orglvl orgtop"><span class="meta">${L('Administrateur(s)','Administrator(s)')}</span><div class="orgrow">${admins.map(card).join('')||`<span class="meta">—</span>`}</div></div>
-      <div class="orgline"></div>${(()=>{ const cols=shown.map(block).filter(Boolean); return `<div class="orgsites" style="--n:${cols.length}">${cols.join('')}</div>`; })()}</div>
+    <div class="panel org"><div class="orgtop"><span class="orgk">${L('Administrateurs','Administrators')}</span><div class="orgrow">${admins.map(card).join('')||`<span class="meta">—</span>`}</div></div>
+      <div class="orgline"></div>${(()=>{ const l=shown.map(block).filter(Boolean), n=ORGN=l.length, c=Math.min(n,ORGC=orgCols(n)), long=innerWidth>=1000&&n>1&&c===n;   // traits : t = premier de sa colonne, d = un autre site en dessous, r = trait vers la colonne suivante
+        return `<div class="orgsites${n===1?' solo':c===1?' une':long?' long':''}" style="--n:${c}">${l.map((h,i)=>`<div class="orgsite${i<c?' t':''}${i+c<n?' d':''}${i<c-1||(c===1&&!i)?' r':''}"${long?' onclick="orgOpen(event,this)"':''}>${h}</div>`).join('')}</div>`; })()}</div>
     <p class="meta">${L('Personnes : comptes de cet appareil + profils partagés dans l’annuaire (Mon profil > « Apparaître dans l’annuaire »). Le site de chacun se règle dans son profil.','People: accounts on this device + profiles shared in the directory (My profile > “Appear in the directory”). Each person sets their site in their profile.')}${isAdmin()?' '+L('L’administrateur peut aussi le régler en touchant une personne.','The administrator can also set it by tapping a person.'):''}</p>`;
   window.scrollTo(0,0); try{ histPush({view:'equipe'}); }catch(e){}
 }
@@ -5534,7 +5543,7 @@ function orgShow(id){
     ${p.desc?`<p>${esc(p.desc).replace(/\n/g,'<br>')}</p>`:''}${p.email?`<p class="meta">${esc(p.email)}</p>`:''}${contactHTML(p)}
     ${canEd?`<h4>${L('Réglages (administrateur)','Settings (administrator)')}</h4><label>${L('Site','Site')}</label><select id="ogSite"><option value="">${L('Non renseigné','Not set')}</option>${sites.map(s=>`<option ${p.site===s?'selected':''}>${esc(s)}</option>`).join('')}</select>
       <label>${L('Poste','Job')}</label><input id="ogPoste" value="${esc(p.poste||'')}"><div class="row" style="margin-top:8px"><button class="primary" onclick="orgSave('${esc(id)}')">${T('save')}</button></div>`:''}
-    ${isAdmin()?`<h4>${L('Photo de profil (administrateur)','Profile picture (administrator)')}</h4><div class="row" style="gap:6px"><label class="btn small" style="cursor:pointer">${p.photo?L('Changer la photo','Change picture'):L('Mettre une photo','Add a picture')}<input type="file" accept="image/*" class="hidden" onchange="admPhoto('${esc(id)}',this)"></label>${p.photo?`<button class="small danger" onclick="admPhoto('${esc(id)}',null)">${L('Retirer la photo','Remove picture')}</button>`:''}</div>`:''}
+    ${isAdmin()?`<h4>${L('Photo de profil (administrateur)','Profile picture (administrator)')}</h4><div class="row" style="gap:6px"><label class="btn small" style="cursor:var(--cur2,pointer)">${p.photo?L('Changer la photo','Change picture'):L('Mettre une photo','Add a picture')}<input type="file" accept="image/*" class="hidden" onchange="admPhoto('${esc(id)}',this)"></label>${p.photo?`<button class="small danger" onclick="admPhoto('${esc(id)}',null)">${L('Retirer la photo','Remove picture')}</button>`:''}</div>`:''}
     <div class="row" style="margin-top:12px"><button onclick="lbClose()">${L('Fermer','Close')}</button></div></div>`;
   document.body.appendChild(d);
 }
