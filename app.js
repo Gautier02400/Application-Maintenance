@@ -4443,7 +4443,7 @@ function loadModelViewer(){
 // poi = points de la visite guidée : [y, z (hauteur), angle horizontal°, angle vertical°, distance m, x facultatif] en coordonnées Blender de la machine
 // version des fichiers 3D : ajoutée à leur adresse (…glb?v=67) pour que les navigateurs prennent tout de suite la nouvelle version
 // (GitHub les garde 10 min en cache). Mise à jour automatiquement par maj-version.ps1, en même temps que sw.js.
-const APP_VER = 'v134';
+const APP_VER = 'v135';
 const M3D_LIST=[
  // Redwave 1500 CXF 3W II (RW1405 / RW1406, Reims) : modèle refait d'après le plan coté 01-0000186_04 et la description technique CXF/CX
  {id:'redwave', file:'modeles3d/redwave.glb', col:'#d7261e', name:'Redwave 1500 CXF', orbit:'35deg 62deg auto',
