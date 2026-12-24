@@ -258,3 +258,12 @@
     e.preventDefault(); t.click();
   });
 })();
+
+/* CURSEUR DES MODÈLES 3D : l'afficheur (model-viewer) impose sa propre main ; on lui donne celle du site (--cur3 / --cur4, design.css) */
+document.addEventListener('pointerover', e => {
+  const m = e.target && e.target.closest && e.target.closest('model-viewer'), r = m && m.shadowRoot;
+  if (!r || r.getElementById('curSib')) return;
+  const s = document.createElement('style'); s.id = 'curSib';
+  s.textContent = '[style*="cursor: grab"]{cursor:var(--cur3,grab)!important}[style*="cursor: grabbing"]{cursor:var(--cur4,grabbing)!important}';
+  r.appendChild(s);
+}, { passive: true });

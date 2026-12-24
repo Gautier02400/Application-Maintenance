@@ -55,11 +55,8 @@ function siteNm() { try { return window.mxSite ? window.mxSite().name : 'Reims';
     if (tiles) Array.prototype.slice.call(tiles.children).forEach(function (c) { track.appendChild(c); });
     if (foot) root.querySelector('.sl-foot .sl-in').appendChild(foot);
     if (tiles) tiles.remove();
-    if (mobile()) {   // téléphone : rubriques tout de suite, et la présentation (machine 3D, technologies…) seulement si on la demande
-      root.insertBefore(root.querySelector('.sl-rail'), root.querySelector('.sl-sheet')); root.classList.add('sl-short');
-      var mb = document.createElement('div'); mb.className = 'sl-more'; mb.innerHTML = '<button type="button">' + tr('Découvrir le tri optique', 'Discover optical sorting') + '</button><p class="meta">' + tr('Machine 3D, technologies, étapes du process.', '3D machine, technologies, process steps.') + '</p>';
-      root.insertBefore(mb, root.querySelector('.sl-sheet').nextSibling);
-      mb.firstChild.addEventListener('click', function () { root.classList.remove('sl-short'); mb.remove(); layout(); var m = root.querySelector('.sl-mach') || root.querySelector('.sl-tech'); if (m) window.scrollTo(0, m.offsetTop - hh()); });
+    if (mobile()) {   // téléphone : les rubriques d'abord, puis tout le reste comme sur ordinateur
+      root.insertBefore(root.querySelector('.sl-rail'), root.querySelector('.sl-sheet'));
     }
     app.appendChild(root);
     document.body.classList.add('sl-on');
@@ -90,15 +87,16 @@ function siteNm() { try { return window.mxSite ? window.mxSite().name : 'Reims';
   function techCards() {
     var V = vuAll(), ed = canEditTutos();
     return parts().filter(function (x) { return x.tech; }).map(function (x) {
-      var o = pt(x), src = imgUrl(V[x.id]);
+      var o0 = pt(x), o = window.tkCardTx ? tkCardTx(x.id, o0) : o0, own = imgUrl(V[x.id]), src = own || illU(ILL_TECH[String(x.tech === true ? x.id : x.tech).toLowerCase()] || ILL_TECH[String(x.id).toLowerCase()]);
       return '<div class="sl-tc">' + (src ? '<button type="button" class="sl-tpic" onclick="zoomImg(this.firstChild.src)" aria-label="' + tr('Agrandir la photo', 'Enlarge the picture') + '"><img src="' + src + '" alt="' + esc(tr('Ce que la machine voit', 'What the machine sees') + ' : ' + o.t) + '"></button>' : '') +
-        '<button type="button" class="sl-tcard" onclick="go(\'presentation\')"><b>' + esc(o.t) + '</b><span class="sl-ts">' + esc(o.s || '') + '</span>' +
+        '<button type="button" class="sl-tcard" onclick="renderTechno(\'' + x.id + '\')"><b>' + esc(o.t) + '</b><span class="sl-ts">' + esc(o.s || '') + '</span>' +
         '<span class="sl-tpills">' + o.d.map(function (d) { return '<i>' + esc(d) + '</i>'; }).join('') + '</span></button>' +
-        (ed ? '<div class="sl-ted noprint"><label class="btn small">' + (src ? tr('Changer', 'Change') : tr('Ajouter une photo', 'Add a picture')) + '<input type="file" accept="image/*" class="hidden" onchange="vuPick(this,\'' + x.id + '\')"></label>' +
-          (src ? '<button type="button" class="small danger" onclick="vuDel(\'' + x.id + '\')">' + tr('Retirer', 'Remove') + '</button>' : '') + '</div>' : '') + '</div>';
+        (ed ? '<div class="sl-ted noprint"><button type="button" class="small" onclick="slEditCard(\'' + x.id + '\')">' + tr('Modifier le texte', 'Edit the text') + '</button><label class="btn small">' + (own ? tr('Changer la photo', 'Change the picture') : tr('Changer la photo', 'Change the picture')) + '<input type="file" accept="image/*" class="hidden" onchange="vuPick(this,\'' + x.id + '\')"></label>' +
+          (own ? '<button type="button" class="small danger" onclick="vuDel(\'' + x.id + '\')">' + tr('Retirer', 'Remove') + '</button>' : '') + '</div>' : '') + '</div>';
     }).join('');
   }
   window.slTechCards = techCards;
+  window.slEditCard = function (id) { var x = parts().find(function (p) { return p.id === id; }); if (x && window.tkEditCard) tkEditCard(id, pt(x)); };
   function techHTML() {
     var h = techCards(); if (!h) return '';
     return '<section class="sl-tech"><div class="sl-in"><p class="sl-k">' + tr('Les 4 technologies', 'The 4 technologies') + '</p>' +
@@ -154,29 +152,26 @@ function siteNm() { try { return window.mxSite ? window.mxSite().name : 'Reims';
     var OV = ((window.mxHome && window.mxHome()) || {}).steps || {};
     return S.map(function (x, i) { var o = OV[i] || {}; return { n: (i < 9 ? '0' : '') + (i + 1), c: C[i], t: o.t || x[0], k: o.k || x[1], p: o.p || x[2], e: o.e ? String(o.e).split(',').map(function (z) { return z.trim(); }).filter(Boolean) : x[3], g: x[4], img: o.img || '' }; });
   }
-  function procImg(i, src) {
-    return '<div class="sl-pimg"><img src="' + (src || ('img/process/process-' + (i < 9 ? '0' : '') + (i + 1) + '.jpg')) + '" alt="" loading="lazy" decoding="async"></div>';
-  }
+  function procSrc(i, src) { return src || ('img/process/process-' + (i < 9 ? '0' : '') + (i + 1) + '.jpg'); }
   window.mxEditStepN = function (i) { var x = procSteps()[i]; if (window.mxEditStep) mxEditStep(i, x); };
+  // une étape : grande image avec le titre dessus, texte et mots-clés dessous
   function procPanel(x) {
-    var i = +x.n - 1;
-    return procImg(i, x.img) + '<div class="sl-ptx"><div class="sl-ptop"><span class="sl-pk">' + esc(x.k) + '</span><span class="sl-pnav">' +
-      '<button type="button" class="sl-pprev" aria-label="' + tr('Étape précédente', 'Previous step') + '"' + (i ? '' : ' disabled') + '>' + ((window.MXI && MXI.chev) ? '<span class="flip">' + MXI.chev + '</span>' : '&lt;') + '</button>' +
-      '<span>' + x.n + ' / ' + procSteps().length + '</span>' +
-      '<button type="button" class="sl-pnext" aria-label="' + tr('Étape suivante', 'Next step') + '"' + (i < procSteps().length - 1 ? '' : ' disabled') + '>' + ((window.MXI && MXI.chev) || '&gt;') + '</button></span></div>' +
-      '<h3>' + esc(x.t) + '</h3><p>' + esc(x.p) + '</p>' +
-      (x.g ? '<div class="sl-pg">' + x.g.map(function (g, j) { return '<div style="--h:' + (100 - j * 18) + '%"><i></i><b>' + g[0] + '</b><span>' + g[1] + '</span></div>'; }).join('') + '</div>' : '') +
-      (x.e ? '<div class="sl-pe">' + x.e.map(function (e) { return '<i>' + esc(e) + '</i>'; }).join('') + '</div>' : '') +
-      (window.mxAdmin && mxAdmin() ? '<button type="button" class="sl-admed small" onclick="mxEditStepN(' + i + ')">' + ((window.MXI && MXI.edit) || '') + tr('Modifier cette étape', 'Edit this step') + '</button>' : '') + '</div>';
+    var i = +x.n - 1, N = procSteps().length, ch = (window.MXI && MXI.chev) || '&gt;';
+    return '<div class="sl-pimg"><img src="' + procSrc(i, x.img) + '" alt="' + esc(x.t) + '" decoding="async"><div class="sl-pcap"><span class="sl-pk">' + esc(x.k) + '</span><h3>' + esc(x.t) + '</h3></div>' +
+      '<div class="sl-pnav"><button type="button" class="sl-pprev" aria-label="' + tr('Étape précédente', 'Previous step') + '"' + (i ? '' : ' disabled') + '><span class="flip">' + ch + '</span></button><span>' + (i + 1) + ' / ' + N + '</span>' +
+      '<button type="button" class="sl-pnext" aria-label="' + tr('Étape suivante', 'Next step') + '"' + (i < N - 1 ? '' : ' disabled') + '>' + ch + '</button></div></div>' +
+      '<div class="sl-ptx"><p>' + esc(x.p) + '</p><div class="sl-psd">' +
+      (x.g ? '<b class="sl-pst">' + tr('Tailles obtenues', 'Sizes obtained') + '</b><div class="sl-pg">' + x.g.map(function (g, j) { return '<div style="--h:' + (34 - j * 8) + 'px"><i></i><b>' + g[0] + '</b><span>' + g[1] + '</span></div>'; }).join('') + '</div>' : '') +
+      (x.e && x.e.length ? '<b class="sl-pst">' + (i ? tr('À retenir', 'Key words') : tr('On y trouve', 'What it contains')) + '</b><ul class="sl-pe">' + x.e.map(function (e) { return '<li>' + esc(e) + '</li>'; }).join('') + '</ul>' : '') +
+      (window.mxAdmin && mxAdmin() ? '<button type="button" class="sl-admed small" onclick="mxEditStepN(' + i + ')">' + ((window.MXI && MXI.edit) || '') + tr('Modifier cette étape', 'Edit this step') + '</button>' : '') + '</div></div>';
   }
   function procHTML() {
     var S = procSteps();
     return '<section class="sl-proc"><div class="sl-in"><p class="sl-k">' + tr('Le process · site de ', 'The process · ') + esc(siteNm()) + tr('', ' site') + '</p>' +
       '<h2 class="sl-h2 dark">' + tr('De la benne à verre', 'From the bottle bank') + ' <em>' + tr('au calcin prêt pour le four', 'to furnace-ready cullet') + '</em></h2>' +
-      '<p class="sl-pi">' + tr('Des déchets des bennes à verre jusqu’au calcin prêt pour le four, en 10 étapes. Cliquez sur une étape, ou faites glisser la fiche vers la gauche ou la droite.', 'From bottle-bank waste to furnace-ready cullet, in 10 steps. Click a step, or swipe the card left or right.') + '</p>' +
       '<div class="sl-pw"><ol class="sl-pl">' + S.map(function (x, i) {
-        return '<li><button type="button" class="sl-pb' + (i ? '' : ' on') + '" data-i="' + i + '" style="--c:' + x.c + '"><span>' + x.n + '</span><b>' + esc(x.t) + '</b></button></li>'; }).join('') +
-      '</ol><div class="sl-pd" style="--c:' + S[0].c + '">' + procPanel(S[0]) + '</div></div>' +
+        return '<li><button type="button" class="sl-pb' + (i ? '' : ' on') + '" data-i="' + i + '"><img src="' + procSrc(i, x.img) + '" alt="" loading="lazy" decoding="async"><b><span>' + (i + 1) + '</span> ' + esc(x.t) + '</b></button></li>'; }).join('') +
+      '</ol><div class="sl-pd">' + procPanel(S[0]) + '</div></div>' +
       '<button type="button" class="sl-pf" onclick="go(\'flowsheet\')">' + tr('Voir le flowsheet interactif', 'Open the interactive flowsheet') + '</button>' +
       '</div></section>';
   }
@@ -186,10 +181,10 @@ function siteNm() { try { return window.mxSite ? window.mxSite().name : 'Reims';
     for (var k = 0; k < S.length; k++) { var im = new Image(); im.src = 'img/process/process-' + (k < 9 ? '0' : '') + (k + 1) + '.jpg'; }
     function show(i) {
       if (i < 0 || i >= S.length || i === cur) return; var cur0 = cur; cur = i; var x = S[i];
-      w.querySelectorAll('.sl-pb').forEach(function (o) { var on = +o.dataset.i === i; o.classList.toggle('on', on); if (on && o.parentNode.parentNode.scrollWidth > o.parentNode.parentNode.clientWidth) o.parentNode.parentNode.scrollTo({ left: o.offsetLeft - 20, behavior: 'smooth' }); });
+      w.querySelectorAll('.sl-pb').forEach(function (o) { var on = +o.dataset.i === i; o.classList.toggle('on', on); o.classList.toggle('ok', +o.dataset.i < i); if (on && o.parentNode.parentNode.scrollWidth > o.parentNode.parentNode.clientWidth) o.parentNode.parentNode.scrollTo({ left: o.offsetLeft - 20, behavior: 'smooth' }); });
       var dir = i > cur0 ? 'nx' : 'pv';
       d.classList.remove('nx', 'pv', 'in'); d.classList.add('out', dir);
-      setTimeout(function () { d.style.setProperty('--c', x.c); d.innerHTML = procPanel(x); d.classList.remove('out'); d.classList.add('in'); }, RM ? 0 : 200);
+      setTimeout(function () { d.innerHTML = procPanel(x); d.classList.remove('out'); d.classList.add('in'); }, RM ? 0 : 200);
     }
     // glisser du doigt (ou de la souris) vers la gauche / la droite = étape suivante / précédente
     var sx = 0, sy = 0, st = 0, drag = false;
@@ -233,7 +228,8 @@ function siteNm() { try { return window.mxSite ? window.mxSite().name : 'Reims';
     return '<section class="sl-gloss"><div class="sl-in"><p class="sl-k">' + tr('Mots-clés', 'Keywords') + '</p>' +
       '<h2 class="sl-h2 dark">' + tr('Le vocabulaire', 'The vocabulary') + ' <em>' + tr('du tri', 'of sorting') + '</em></h2>' +
       '<div class="sl-ggrid">' + g.map(function (x) {
-        return '<div class="sl-gcard"><b>' + esc(isEN() ? (x.word_en || x.word) : x.word) + '</b><p>' + esc(isEN() ? (x.def_en || x.def) : x.def) + '</p></div>';
+        var im = x.img ? imgUrl(x.img) : illMot(x);
+        return '<div class="sl-gcard' + (im ? ' hasph' : '') + '">' + (im ? '<img src="' + im + '" alt="" loading="lazy">' : '') + '<b>' + esc(isEN() ? (x.word_en || x.word) : x.word) + '</b><p>' + esc(isEN() ? (x.def_en || x.def) : x.def) + '</p></div>';
       }).join('') + '</div><button type="button" class="sl-more" onclick="go(\'glossaire\')">' + tr('Tous les mots-clés', 'All keywords') + '</button></div></section>';
   }
   function footHTML() {
@@ -268,13 +264,16 @@ function siteNm() { try { return window.mxSite ? window.mxSite().name : 'Reims';
         var ver = ''; try { ver = APP_VER; } catch (e) { }
         var mv = document.createElement('model-viewer');
         mv.setAttribute('src', 'modeles3d/redwave.glb?' + ver); mv.setAttribute('alt', 'Redwave 1500 CXF');
-        mv.setAttribute('environment-image', 'neutral'); mv.setAttribute('shadow-intensity', '1'); mv.setAttribute('exposure', '1.05');
+        mv.setAttribute('environment-image', 'neutral'); mv.setAttribute('shadow-intensity', '0'); mv.setAttribute('exposure', '1.05');
         mv.setAttribute('interpolation-decay', '160'); mv.setAttribute('interaction-prompt', 'none'); mv.setAttribute('disable-zoom', '');
         mv.setAttribute('camera-orbit', '35deg 62deg auto');
         mv.addEventListener('progress', function (e) { var p = Math.round((e.detail && e.detail.totalProgress || 0) * 100); var l = view.querySelector('.sl-mload'); if (l && !view.classList.contains('fail')) l.textContent = tr('Chargement de la machine 3D… ', 'Loading the 3D machine… ') + p + ' %'; });
         mv.addEventListener('error', function () { clearTimeout(guard); fail(tr('Impossible de charger le fichier modeles3d/redwave.glb.', 'Could not load modeles3d/redwave.glb.')); });
-        mv.addEventListener('load', function () {
+        mv.addEventListener('before-render', function () { if (typeof mvWarm === 'function') mv._warm = mvWarm(mv); }, { once: true });
+        mv.addEventListener('load', async function () {
           clearTimeout(guard);
+          await mv._warm;
+          if (!mv.isConnected) return;
           if (mv.availableAnimations && mv.availableAnimations.length) mv.animationName = mv.availableAnimations[0];
           mv.play(); var n = 0;
           (function ready() {
@@ -285,17 +284,19 @@ function siteNm() { try { return window.mxSite ? window.mxSite().name : 'Reims';
         view.appendChild(mv); M.mv = mv;
       }).catch(function () { clearTimeout(guard); fail(tr('Le module 3D n’a pas pu être chargé (lib/model-viewer.min.js).', 'The 3D module could not be loaded (lib/model-viewer.min.js).')); });
     };
-    if ('IntersectionObserver' in window) { var o = new IntersectionObserver(function (e) { if (e[0].isIntersecting) { o.disconnect(); start(); } }, { rootMargin: '900px 0px' }); o.observe(sec); }
+    if ('IntersectionObserver' in window) { var o = new IntersectionObserver(function (e) { if (e[0].isIntersecting) { o.disconnect(); if (window.requestIdleCallback) requestIdleCallback(start, { timeout: 1500 }); else setTimeout(start, 200); } }, { rootMargin: '250px 0px' }); o.observe(sec); }
     else start();
     (function flow(now) {
       if (!M || M.sec !== sec) return;
       if (!document.body.contains(sec)) { M = null; return; }
-      var dt = M.last ? (now - M.last) / 1000 : 0; M.last = now;
-      if (M.ready && M.step >= 0 && !document.hidden) {
+      requestAnimationFrame(flow);
+      if (M.last && now - M.last < 30) return;   // 30 images par seconde suffisent
+      var dt = M.last ? Math.min(.1, (now - M.last) / 1000) : 0; M.last = now;
+      var vr = sec.getBoundingClientRect(), vu = vr.bottom > 0 && vr.top < window.innerHeight;   // hors de l'écran : en pause
+      if (M.ready && M.step >= 0 && !document.hidden && vu) {
         var T0 = 29 / 30, T1 = 149 / 30; M.t = (M.t < T0 || M.t > T1) ? T0 : M.t + dt; if (M.t > T1) M.t = T0;
         M.mv.currentTime = M.t;
       }
-      requestAnimationFrame(flow);
     })(performance.now());
   }
   function setStep(i) {

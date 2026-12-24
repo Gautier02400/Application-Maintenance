@@ -257,7 +257,7 @@
       const g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(im, 0, 0, cv.width, cv.height); res(cv.toDataURL('image/jpeg', .82)); }; im.src = fr.result; }; fr.readAsDataURL(file); });
   }
   // fields : [{k, label, type:'text'|'textarea'|'color'|'select'|'image', val, opts:[[val,label]], help}]
-  function form(title, fields, onSave, onDel) {
+  function form(title, fields, onSave, onDel, delLabel) {
     const old = document.getElementById('mxForm'); if (old) old.remove();
     const o = document.createElement('div'); o.id = 'mxForm'; o.className = 'mx-modal'; o.setAttribute('role', 'dialog'); o.setAttribute('aria-modal', 'true');
     const fld = f => {
@@ -271,7 +271,7 @@
       return `<label for="${id}">${esc(f.label)}</label>${inp}${f.help ? `<p class="meta">${esc(f.help)}</p>` : ''}`;
     };
     o.innerHTML = `<div class="mx-mbox"><h3>${esc(title)}</h3><div class="mx-mbody">${fields.map(fld).join('')}</div>
-      <div class="mx-mact">${onDel ? `<button type="button" class="danger" data-act="del">${L('Supprimer', 'Delete')}</button>` : ''}<span style="flex:1"></span>
+      <div class="mx-mact">${onDel ? `<button type="button" class="danger" data-act="del">${delLabel ? esc(delLabel) : L('Supprimer', 'Delete')}</button>` : ''}<span style="flex:1"></span>
       <button type="button" data-act="cancel">${L('Annuler', 'Cancel')}</button><button type="button" class="primary" data-act="save">${L('Enregistrer', 'Save')}</button></div></div>`;
     document.body.appendChild(o);
     const imgs = {};
@@ -285,7 +285,7 @@
     o.addEventListener('click', async e => {
       const a = e.target.closest('[data-act]'); if (!a) { if (e.target === o) close(); return; }
       if (a.dataset.act === 'cancel') return close();
-      if (a.dataset.act === 'del') { if (!(typeof askOk === 'function' ? await askOk(L('Supprimer définitivement ?', 'Delete permanently?')) : confirm(L('Supprimer ?', 'Delete?')))) return; close(); onDel(); return; }
+      if (a.dataset.act === 'del') { if (!(typeof askOk === 'function' ? await askOk(delLabel ? delLabel + ' ?' : L('Supprimer définitivement ?', 'Delete permanently?')) : confirm(L('Supprimer ?', 'Delete?')))) return; close(); onDel(); return; }
       const out = {}; fields.forEach(f => { out[f.k] = f.type === 'image' ? imgs[f.k] : (o.querySelector('#mxf_' + f.k).value || '').trim(); });
       if (onSave(out) !== false) close();
     });
@@ -395,7 +395,7 @@
   const aBtn = (txt, js, icon) => `<button type="button" onclick="${js}">${icon || I_PLUS}${esc(txt)}</button>`;
   function ficheCard(f, badge) {
     const tl = { constructeur: T('nav_cons'), consommables: T('nav_cons2'), presentation: T('nav_pres') }[f.type] || '';
-    return `<div class="card tcard" onclick="openFiche('${f.id}')"><div class="cover c-${esc(f.type)}">${f.cover ? `<img src="${imgUrl(f.cover)}" alt="" loading="lazy">` : ico(f.type)}</div>
+    return `<div class="card tcard" onclick="openFiche('${f.id}')"><div class="cover c-${esc(f.type)}${f.cover ? '' : ' fill'}">${f.cover || illFiche(f) ? `<img src="${f.cover ? imgUrl(f.cover) : illFiche(f)}" alt="" loading="lazy">` : ico(f.type)}</div>
       <h3>${esc(f.title)}</h3><div class="meta"><span>${esc(tl)}</span>${badge ? `<span class="mx-badge">${esc(badge)}</span>` : ''}</div></div>`;
   }
   const tutoCard = t => cardHTML(view(t));
@@ -414,7 +414,7 @@
       `<div class="mx-brands">${BL.map(b => {
         const ks = machinesOf(I, b.id), nt = new Set(), nf = new Set();
         ks.forEach(k => { I.M[k].t.forEach(x => nt.add(x.id)); I.M[k].f.forEach(x => nf.add(x.id)); }); I.B[b.id].t.forEach(x => nt.add(x.id)); I.B[b.id].f.forEach(x => nf.add(x.id));
-        return `<div class="mx-bwrap"><button type="button" class="mx-brand" style="--bc:${b.col}" onclick="renderModels('${b.id}')">
+        return `<div class="mx-bwrap"><button type="button" class="mx-brand" style="--bc:${b.col}" onclick="renderModels('${b.id}')">${illMarque(b.name) ? `<span class="mx-bph"><img src="${illMarque(b.name)}" alt="" loading="lazy"></span>` : ''}
           <span class="mx-bname">${esc(b.name)}</span><span class="mx-bmodel">${esc(b.model || '')}</span>
           <span class="mx-bstats"><span><b>${ks.length}</b>${L('machines', 'machines')}</span><span><b>${nt.size}</b>${L('tutos', 'tutorials')}</span><span><b>${nf.size}</b>${L('fiches', 'sheets')}</span></span>
           <span class="mx-go">${L('Choisir', 'Choose')}${I_RIGHT}</span></button>
@@ -433,8 +433,8 @@
       admBar([aBtn(L('Ajouter une machine', 'Add a machine'), `mxEditMachine('','${bid}')`), aBtn(L('Modifier la marque', 'Edit the brand'), `mxEditBrand('${bid}')`, I_EDIT)]) +
       `<div class="mx-models" style="--bc:${b.col}">${ks.map(k => {
         const m = I.M[k], nc = nF(m.f, 'consommables'), lb = mOf(k) && mOf(k).label;
-        const ph = (mOf(k) || {}).photo;
-        return `<div class="mx-bwrap"><button type="button" class="mx-model hasph" onclick="renderMach('${k}')">${ph ? `<span class="mx-mph" style="background-image:url('${imgSrc(ph)}')"></span>` : `<span class="mx-mph mx-noph">${ico('machines')}${adm ? `<em>${L('Ajouter une photo', 'Add a photo')}</em>` : ''}</span>`}<span class="mx-mpre">${esc(lb ? b.name : b.short)}</span><span class="mx-mnum">${esc(shortNum(k))}</span>
+        const own = (mOf(k) || {}).photo, ph = own || illMarque(b.name + ' ' + (m.sub || ''));
+        return `<div class="mx-bwrap"><button type="button" class="mx-model hasph" onclick="renderMach('${k}')">${ph ? `<span class="mx-mph" style="background-image:url('${own ? imgSrc(ph) : ph}')">${!own && adm ? `<em class="mx-addph">${L('Ajouter une photo', 'Add a photo')}</em>` : ''}</span>` : `<span class="mx-mph mx-noph">${ico('machines')}${adm ? `<em>${L('Ajouter une photo', 'Add a photo')}</em>` : ''}</span>`}<span class="mx-mpre">${esc(lb ? b.name : b.short)}</span><span class="mx-mnum">${esc(shortNum(k))}</span>
           <span class="mx-msub">${esc(m.sub || b.model || '')}</span>
           <span class="mx-mstats"><span>${pl(m.t.length + bt.t.length, 'tuto', 'tutorial')}</span><span>${pl(nF(m.f, 'constructeur') + nF(m.f, 'presentation'), 'fiche', 'sheet')}</span><span>${pl(nc, 'pièce', 'part')}</span></span></button>
           ${adm && mOf(k) ? `<button type="button" class="mx-cedit" onclick="mxEditMachine('${k}')" title="${L('Modifier la machine', 'Edit machine')}">${I_EDIT}</button>` : ''}</div>`;
@@ -464,7 +464,7 @@
       const l = fl(id); return l.length ? `<div class="grid">${l.map(([f, bd]) => ficheCard(f, bd)).join('')}</div>` : empty(T(TYPES.find(x => x[0] === id)[1]), id);
     };
     $('app').innerHTML = crumbs([[L('Par machine', 'By machine'), 'renderBrands()'], [b.name, `renderModels('${bid}')`], [label(k), '']]) +
-      (() => { const ph = (mOf(k) || {}).photo; return ph ? `<figure class="mx-photo" style="--bc:${b.col}"><img src="${imgSrc(ph)}" alt="${esc(label(k))}"></figure>` : ''; })() +
+      (() => { const ph = (mOf(k) || {}).photo; const il = ph ? '' : illMarque(b.name + ' ' + (m.sub || '')); return ph || il ? `<figure class="mx-photo" style="--bc:${b.col}"><img src="${ph ? imgSrc(ph) : il}" alt="${esc(label(k))}">${ph ? '' : illLeg()}</figure>` : ''; })() +
       banner(esc(curSite().name) + ' · ' + esc(b.name) + (m.sub || b.model ? ' · ' + esc(m.sub || b.model) : ''), esc(label(k)), '', stats([[tl.length, L('tutos', 'tutorials')], [fl('constructeur').length + fl('presentation').length, L('fiches', 'sheets')], [fl('consommables').length, L('pièces conso.', 'consumables')]]), b.col) +
       admBar([aBtn(L('Nouveau tuto', 'New tutorial'), `mxAddDoc('tuto','${k}')`), aBtn(T('nav_cons'), `mxAddDoc('constructeur','${k}')`), aBtn(T('nav_cons2'), `mxAddDoc('consommables','${k}')`), aBtn(T('nav_pres'), `mxAddDoc('presentation','${k}')`)].concat(mOf(k) ? [aBtn((mOf(k).photo ? L('Changer la photo / modifier', 'Change photo / edit') : L('Ajouter une photo / modifier', 'Add a photo / edit')), `mxEditMachine('${k}')`, I_EDIT)] : [])) +
       `<div class="mx-tabs noprint" role="tablist" style="--bc:${b.col}">${tabs.map(([id, lb, c]) => `<button type="button" role="tab" class="${id === TAB ? 'on' : ''}" aria-selected="${id === TAB}" onclick="mxTab('${id}')">${esc(lb)} <span>${c}</span></button>`).join('')}</div>
@@ -503,7 +503,7 @@
   /* ---------- branchement dans l'appli ---------- */
   Object.assign(window, { renderBrands, renderModels, renderMach, mxTab, mxSetSite: setSite, mxPicker: () => sitePicker(true), mxSiteInfo: siteInfo, mxClosePicker: closePicker,
     mxSite: curSite, mxOnSite: onSite, mxEditSite: editSite, mxEditBrand: editBrand, mxEditMachine: editMachine, mxAddDoc: addDoc,
-    mxHome: homeCfg, mxEditHome: editHome, mxEditStep: editStep, mxAdmin: ADM });
+    mxCfg: cfg, mxCfgSave: cfgSave, mxForm: form, mxHome: homeCfg, mxEditHome: editHome, mxEditStep: editStep, mxAdmin: ADM });
   if (!NAV.some(n => n[0] === 'machines')) NAV.splice(Math.max(1, NAV.findIndex(n => n[0] === 'tutos') + 1), 0, ['machines', '', 'nav_mach']);
   // ORDRE DU MENU (si l'ordre n'a pas encore été personnalisé avec « Par machine ») :
   // Accueil | MON SITE : Par machine, Flowsheet | DOCUMENTATION : Tutos, Fiches constructeur, Pièces consommables, Fiches présentation | APPRENDRE : Mots-clés, Jeux | OUTILS

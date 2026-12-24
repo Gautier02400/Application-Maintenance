@@ -530,7 +530,7 @@ const coverOf=t=>t.cover||((t.steps||[]).find(s=>s.img)||{}).img||'';
  (avec "Verrouillé" si la classe de l'utilisateur est trop basse), puis machine / durée / niveau / nombre d'étapes.
 */
 function cardHTML(t){
-  const cv=coverOf(t), fa=t.cover?frameAttrs(t.coverFit,t.coverPos,t.coverZoom):{cls:'',style:''};
+  const cp=coverOf(t), cv=cp||illTuto(t), fa=t.cover?frameAttrs(t.coverFit,t.coverPos,t.coverZoom):{cls:cp?'':' fill',style:''};
   return `<div class="card tcard ${isLocked(t)?'locked':''}" onclick="openTuto('${t.id}')">
     <div class="cover${fa.cls}" style="${fa.style}">${cv?`<img src="${imgUrl(cv)}" alt="" loading="lazy">`:PH_SVG}</div>
     <div class="row" style="justify-content:space-between"><span class="tag">${esc(catL(t.category))}</span><span class="tag ${esc(t.status)}">${esc(statusL(t.status))}</span></div>
@@ -751,6 +751,7 @@ function rmDone(id,k){ const o=rmAll(); if(!o[id]) return; o[id].splice(k,1); if
 function mediaHTML(s){
   let h='';
   if(s.img) h+=`<img class="gmedia" src="${imgUrl(s.img)}" alt="">`;
+  else if(illEtape(s)) h+=`<img class="gmedia illus" src="${illEtape(s)}" alt="">`+illLeg();
   if(s.video&&s.video.key) h+=`<video class="gmedia" id="gvid" controls playsinline preload="metadata"></video><div class="meta hidden" id="gvidko">${L('Vidéo indisponible sur cet appareil (les vidéos ne sont pas incluses dans l’export .json).','Video not available on this device (videos are not included in the .json export).')}</div>`;
   const u=(s.vurl||'').trim(), y=ytId(u);
   if(y) h+=`<iframe class="gmedia" style="width:100%;aspect-ratio:16/9;border:0" src="https://www.youtube-nocookie.com/embed/${y}" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen loading="lazy"></iframe>`;
@@ -1244,9 +1245,9 @@ function rmTilePic(k){ delete tilePics[k]; delete tilePics[k+'::fit']; delete ti
 // texte du compteur d'une tuile : « 1 élément », « 18 éléments », « 8/10 éléments » (accessibles / total)
 const cntTxt=k=>{ const c=String(cnt(k)), nb=parseInt(c.split('/').pop())||0; return esc(c)+' '+(lang==='en'?(nb>1?'items':'item'):(nb>1?'éléments':'élément')); };
 function tileHTML(k,l){
-  const pic=tilePics[k], fill=!!pic&&tilePics[k+'::fit']==='fill', pos=tilePics[k+'::pos']||'50% 50%', zm=(+tilePics[k+'::zoom']||100)/100;
+  const own=tilePics[k], pic=own||illU(ILL_TUILES[k]), fill=own?tilePics[k+'::fit']==='fill':!!pic, pos=tilePics[k+'::pos']||'50% 50%', zm=(+tilePics[k+'::zoom']||100)/100;
   return `<div class="card tcard" onclick="go('${k}')"><div class="cover c-${k}${fill?' fill':''}"${fill?` style="--op:${esc(pos)};--oz:${zm}"`:''}>${pic?`<img src="${imgUrl(pic)}" alt="" loading="lazy">`:icoSVG(isCust(k)?'custom':k)}</div><h3>${esc(T(l))}</h3><div class="meta">${cntTxt(k)}</div>`+
-   (canEditTutos()?`<div class="row noprint tpedit" onclick="event.stopPropagation()"><label class="tpbtn">${L('Photo','Photo')}<input type="file" accept="image/*" class="hidden" onchange="setTilePic('${k}',this)"></label>${pic?`<button class="small" onclick="event.stopPropagation();tileFrame('${k}')">${L('Cadrer','Frame')}</button><button class="small danger" onclick="event.stopPropagation();rmTilePic('${k}')">×</button>`:''}</div>`:'')+`</div>`;
+   (canEditTutos()?`<div class="row noprint tpedit" onclick="event.stopPropagation()"><label class="tpbtn">${L('Photo','Photo')}<input type="file" accept="image/*" class="hidden" onchange="setTilePic('${k}',this)"></label>${own?`<button class="small" onclick="event.stopPropagation();tileFrame('${k}')">${L('Cadrer','Frame')}</button><button class="small danger" onclick="event.stopPropagation();rmTilePic('${k}')">×</button>`:''}</div>`:'')+`</div>`;
 }
 /* ===================== CADRAGE DES PHOTOS (zoom / dézoom / position) =====================
  Une seule fenêtre de cadrage, utilisée pour : les photos des tuiles de l'accueil, l'image d'un tuto (carte + grande image en
@@ -1450,7 +1451,7 @@ function renderSection(){ const v=state.view;
   else if(v==='fiche') openFiche(state.fid); else if(v==='fedit') renderFicheEditor();
   // pages qui retombaient avant sur la liste des tutos (changement de langue ou de site, bouton Retour) : chacune se réaffiche elle-même
   else if(v==='qr') renderQR(); else if(v==='profil') renderProfile(); else if(v==='equipe') renderOrg();
-  else if(v==='model3d'&&state.id) render3DModel(state.id); else if(v==='machine'&&state.mach) renderMachine(state.mach);
+  else if(v==='model3d'&&state.id) render3DModel(state.id); else if(v==='techno') renderTechno(state.id); else if(v==='machine'&&state.mach) renderMachine(state.mach);
   else if(state.section==='settings') renderSettings(); else renderList(); }
 function cnt(k){ if(isCust(k)){ const c=CUST.find(x=>x.id===k); return c?(c.blocks||[]).length:0; } if(k==='jeux') return GAMES.length; if(k==='glossaire') return glItems().length; if(k==='flowsheet') return FLOW_SITES.length; if(k==='tutos') return tutos.filter(t=>!isLocked(t)).length+'/'+tutos.length; return fiches.filter(f=>f.type===k).length; }
 
@@ -1889,7 +1890,7 @@ function flFind(q){ q=(q||'').trim().toUpperCase(); if(!q||!FL.data) return;
 /* ---- bulle (survol) ---- */
 function flTipHTML(tag){
   const i=flInfo(tag);
-  const ph=i.photo?`<img src="${imgUrl(i.photo)}" alt="">`:`<div class="flph">${icoSVG('flowsheet')}<span>${L('Photo à ajouter','Photo to add')}</span></div>`;
+  const ph=i.photo?`<img src="${imgUrl(i.photo)}" alt="">`:illEquip(i)?`<img src="${illEquip(i)}" alt="">${illLeg()}`:`<div class="flph">${icoSVG('flowsheet')}<span>${L('Photo à ajouter','Photo to add')}</span></div>`;
   return `${ph}<div class="flt"><b>${esc(i.tag)}</b>${i.name!==i.tag?` · ${esc(i.name)}`:''}<div class="meta">${esc(i.kind)}${i.model?' · '+esc(i.model):''}</div>
    <p>${esc(i.desc)}</p>
    <div class="flgo ${i.mx||i.linked?'ok':''}">${FL.edit?L('Clic : modifier les infos','Click: edit info'):i.mx?L('Clic : ouvrir la machine ','Click: open machine ')+esc(i.mx.label)+L(' (infos, tutos et fiches, 3D)',' (info, tutorials and sheets, 3D)'):i.linked?L('Clic : ouvrir la fiche constructeur → ','Click: open manufacturer sheet → ')+esc(i.fiche.title):L('Aucune fiche constructeur liée','No manufacturer sheet linked')}</div></div>`;
@@ -2468,10 +2469,10 @@ function glRender(){
   if(!l.length){ b.innerHTML=`<div class="box">${glItems().length?L('Aucun mot ne correspond à la recherche.','No word matches your search.'):L('Aucun mot pour le moment.','No word yet.')}</div>`; return; }
   if(GL.mode==='cards'){
     b.innerHTML=`<div class="glgrid">`+l.map(g=>`<div class="glf" tabindex="0" role="button" aria-label="${esc(glW(g))}" onclick="this.classList.toggle('flip')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.classList.toggle('flip')}"><div class="glfi">
-      <div class="glfa"><b class="glword">${esc(glW(g))}</b>${g.img?`<img class="glimg" src="${imgUrl(g.img)}" alt="" loading="lazy">`:''}<span class="glhint">${L('Toucher pour voir la définition','Tap to see the definition')}</span></div>
+      <div class="glfa"><b class="glword">${esc(glW(g))}</b>${g.img||illMot(g)?`<img class="glimg" src="${g.img?imgUrl(g.img):illMot(g)}" alt="" loading="lazy">`:''}<span class="glhint">${L('Toucher pour voir la définition','Tap to see the definition')}</span></div>
       <div class="glfb"><div class="glbk"><h4>${esc(glW(g))}</h4><p>${esc(glD(g)).replace(/\n/g,'<br>')}</p></div>${canEditTutos()?`<button class="small noprint" onclick="event.stopPropagation();glEdit('${g.id}')">${L('Modifier','Edit')}</button>`:''}</div></div></div>`).join('')+`</div>`;
   } else {
-    b.innerHTML=`<div class="gllist">`+l.map(g=>`<div class="glrow"><div class="glw"><span class="glwt">${esc(glW(g))}</span>${g.img?`<img class="glimg sm" src="${imgUrl(g.img)}" alt="" loading="lazy">`:''}</div><div class="gld ${GL.blur&&!GL.rev[g.id]?'blur':''}" onclick="glRev('${g.id}',this)">${esc(glD(g)).replace(/\n/g,'<br>')}</div>${ed?`<button class="small noprint" onclick="glEdit('${g.id}')" title="${esc(L('Modifier','Edit'))}">${L('Modifier','Edit')}</button>`:'<span></span>'}</div>`).join('')+`</div>`;
+    b.innerHTML=`<div class="gllist">`+l.map(g=>`<div class="glrow"><div class="glw"><span class="glwt">${esc(glW(g))}</span>${g.img||illMot(g)?`<img class="glimg sm" src="${g.img?imgUrl(g.img):illMot(g)}" alt="" loading="lazy">`:''}</div><div class="gld ${GL.blur&&!GL.rev[g.id]?'blur':''}" onclick="glRev('${g.id}',this)">${esc(glD(g)).replace(/\n/g,'<br>')}</div>${ed?`<button class="small noprint" onclick="glEdit('${g.id}')" title="${esc(L('Modifier','Edit'))}">${L('Modifier','Edit')}</button>`:'<span></span>'}</div>`).join('')+`</div>`;
   }
 }
 
@@ -2941,7 +2942,7 @@ function renderFiches(type){
   state.section=type; state.view='fiches'; $('filters').classList.add('hidden'); buildNav();
   const l=fiches.filter(f=>f.type===type);
   $('app').innerHTML=`<div class="row" style="margin:12px 0;justify-content:space-between"><h2 style="margin:0">${esc(T(type==='constructeur'?'nav_cons':type==='consommables'?'nav_cons2':'nav_pres'))}</h2>${canEditFiche(type)?`<button class="primary" onclick="editFiche('','${type}')">${esc(T('add_fiche'))}</button>`:''}</div>`+
-   ((l.length||type==='presentation')?`<div class="grid">${type==='presentation'?m3Card()+m3dCards():''}${l.map(f=>`<div class="card tcard" onclick="openFiche('${f.id}')"><div class="cover c-${type}${frameAttrs(f.coverFit,f.coverPos,f.coverZoom).cls}" style="${frameAttrs(f.coverFit,f.coverPos,f.coverZoom).style}">${f.cover?`<img src="${imgUrl(f.cover)}" alt="" loading="lazy">`:icoSVG(type)}</div><h3>${esc(f.title)}</h3><div class="meta"><span>${esc(machineL(f.machine||'Non précisée'))}</span>${fFiles(f).length?`<span>${f.type==='constructeur'?fFiles(f).length+' PDF':(fileKind(f.file)==='ppt'?'PowerPoint':'PDF')}</span>`:''}</div></div>`).join('')}</div>`:`<div class="empty">${esc(T('no_fiche'))}</div>`)+``;
+   ((l.length||type==='presentation')?`<div class="grid">${type==='presentation'?technoCard()+m3Card()+m3dCards():''}${l.map(f=>`<div class="card tcard" onclick="openFiche('${f.id}')"><div class="cover c-${type}${f.cover?frameAttrs(f.coverFit,f.coverPos,f.coverZoom).cls:' fill'}" style="${frameAttrs(f.coverFit,f.coverPos,f.coverZoom).style}">${f.cover||illFiche(f)?`<img src="${f.cover?imgUrl(f.cover):illFiche(f)}" alt="" loading="lazy">`:icoSVG(type)}</div><h3>${esc(f.title)}</h3><div class="meta"><span>${esc(machineL(f.machine||'Non précisée'))}</span>${fFiles(f).length?`<span>${f.type==='constructeur'?fFiles(f).length+' PDF':(fileKind(f.file)==='ppt'?'PowerPoint':'PDF')}</span>`:''}</div></div>`).join('')}</div>`:`<div class="empty">${esc(T('no_fiche'))}</div>`)+``;
   window.scrollTo(0,0);
 }
 /*
@@ -3358,7 +3359,7 @@ function renderGame(){
   state.section='jeux'; state.view='jeux'; $('filters').classList.add('hidden'); buildNav();
   $('app').innerHTML=`<div class="row" style="margin:12px 0 4px"><h2 style="margin:0">${esc(T('nav_jeux'))}</h2></div>
    <p class="meta" style="margin:0 0 6px">${L('Jouez pour réviser les bons gestes tout en vous amusant.','Play to revise good practice while having fun.')}</p>
-   <div class="tiles gametiles">${GAMES.map(g=>`<div class="card tcard" onclick="${g.run}"><div class="cover c-${g.k}">${gImg(g.k)?`<img src="${imgUrl(gImg(g.k))}" alt="" loading="lazy">`:icoSVG(g.ico)}</div><h3>${esc(L(g.fr,g.en))}</h3><div class="meta" style="display:block">${esc(L(g.dfr,g.den))}</div><div class="meta"><span>${L('Record','Best')} : ${g.best()}</span></div>${canEditTutos()?`<div class="noprint" style="display:flex;gap:6px;margin-top:6px" onclick="event.stopPropagation()"><button class="small" onclick="gPickImg('${g.k}')"> Image</button>${gImg(g.k)?`<button class="small danger" onclick="gRmImg('${g.k}')">${L('Retirer','Remove')}</button>`:''}</div>`:''}</div>`).join('')}</div>
+   <div class="tiles gametiles">${GAMES.map(g=>`<div class="card tcard" onclick="${g.run}"><div class="cover c-${g.k}${gImg(g.k)?'':' fill'}">${gImg(g.k)||(gLocal()[g.k]===undefined&&ILL_JEUX[g.k])?`<img src="${gImg(g.k)?imgUrl(gImg(g.k)):illU(ILL_JEUX[g.k])}" alt="" loading="lazy">`:icoSVG(g.ico)}</div><h3>${esc(L(g.fr,g.en))}</h3><div class="meta" style="display:block">${esc(L(g.dfr,g.den))}</div><div class="meta"><span>${L('Record','Best')} : ${g.best()}</span></div>${canEditTutos()?`<div class="noprint" style="display:flex;gap:6px;margin-top:6px" onclick="event.stopPropagation()"><button class="small" onclick="gPickImg('${g.k}')"> Image</button>${gImg(g.k)?`<button class="small danger" onclick="gRmImg('${g.k}')">${L('Retirer','Remove')}</button>`:''}</div>`:''}</div>`).join('')}</div>
    ${canEditTutos()?`<input id="gimgIn" type="file" accept="image/*" class="hidden" onchange="gImgChosen(this)">`:''}
    `;
   window.scrollTo(0,0);
@@ -4399,8 +4400,7 @@ const m3Avail=id=>{ const ms=M3_MODELS[M3S.brand]||[]; if(!ms.length||!M3_TECH[i
 
 /* La carte d'entrée affichée en tête de la rubrique Présentation */
 function m3Card(){
-  return `<div class="card tcard m3card" onclick="renderMachines3D()" tabindex="0" onkeydown="if(event.key==='Enter')renderMachines3D()"><div class="cover c-presentation m3cover">
-    <svg viewBox="0 0 120 80" aria-hidden="true"><path d="M14 52l46-22 46 22-46 22z" fill="rgba(255,255,255,.18)" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M14 52v8l46 22v-8M106 52v8L60 82v-8" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M40 42l20-10 20 10-20 10z" fill="#fff" opacity=".9"/><circle cx="92" cy="22" r="3" fill="#ffd54a"/><circle cx="102" cy="30" r="2.2" fill="#7fe0c8"/><circle cx="82" cy="16" r="2.2" fill="#a98bff"/></svg>
+  return `<div class="card tcard m3card" onclick="renderMachines3D()" tabindex="0" onkeydown="if(event.key==='Enter')renderMachines3D()"><div class="cover c-presentation m3cover fill"><img src="${illU('trio')}" alt="" loading="lazy">
     <span class="m3badge">3D</span></div><h3>${esc(L('Les trieurs en 3D : Redwave, Binder+Co, Mogensen','Sorters in 3D: Redwave, Binder+Co, Mogensen'))}</h3>
     <div class="meta"><span>${esc(L('VIS · UV · NIR · inductif','VIS · UV · NIR · inductive'))}</span><span>${esc(L('Interactif','Interactive'))}</span></div></div>`;
 }
@@ -4417,6 +4417,18 @@ function m3Card(){
  Fichier Blender source : dossier Blender/ à côté de l'appli (TRIEURS_3D_v5_redwave_cxf.blend ; le Redwave y est refait aux cotes du plan constructeur).
 ============================================================================ */
 let _mv=null;
+/* Prépare la carte graphique SANS figer la page : tous les programmes d'affichage du modèle sont lancés en même temps, et le modèle
+   apparaît quand ils sont prêts. À appeler dans l'événement 'before-render' d'un <model-viewer> (juste avant sa première image) ; 'load' attend ensuite mv._warm. Si la bibliothèque change, on passe simplement à la suite. */
+function mvWarm(mv){
+  try{
+    const sym=n=>{ for(let o=mv;o;o=Object.getPrototypeOf(o)){ const s=Object.getOwnPropertySymbols(o).find(x=>x.description===n); if(s) return mv[s]; } };
+    const sc=sym('scene'), rd=sym('renderer'), r=rd&&rd.threeRenderer, cam=sc&&(sc.camera||(sc.getCamera&&sc.getCamera()));
+    if(!r||!cam||typeof r.compileAsync!=='function') return Promise.resolve();
+    const p=r.compileAsync(sc,cam); sc.visible=false;
+    const fin=()=>{ sc.visible=true; try{ sc.queueRender&&sc.queueRender(); }catch(e){} };
+    return Promise.race([p,new Promise(z=>setTimeout(z,6000))]).then(fin,fin);
+  }catch(e){ return Promise.resolve(); }
+}
 function loadModelViewer(){
   if(window.customElements&&customElements.get('model-viewer')) return Promise.resolve();
   if(_mv) return _mv;
@@ -4431,7 +4443,7 @@ function loadModelViewer(){
 // poi = points de la visite guidée : [y, z (hauteur), angle horizontal°, angle vertical°, distance m, x facultatif] en coordonnées Blender de la machine
 // version des fichiers 3D : ajoutée à leur adresse (…glb?v=67) pour que les navigateurs prennent tout de suite la nouvelle version
 // (GitHub les garde 10 min en cache). Mise à jour automatiquement par maj-version.ps1, en même temps que sw.js.
-const APP_VER = 'v132';
+const APP_VER = 'v134';
 const M3D_LIST=[
  // Redwave 1500 CXF 3W II (RW1405 / RW1406, Reims) : modèle refait d'après le plan coté 01-0000186_04 et la description technique CXF/CX
  {id:'redwave', file:'modeles3d/redwave.glb', col:'#d7261e', name:'Redwave 1500 CXF', orbit:'35deg 62deg auto',
@@ -4504,7 +4516,7 @@ const FR=f=>(f-1)/30, T_OPEN=FR(28), T_FLOW0=FR(30), T_FLOW1=FR(150), T_EXP0=FR(
 let M3DS={brand:'redwave',tech:'vis',tour:-1}, mvAnim=0, mvLoop=0;   // la page s'ouvre sur la technologie VIS
 const techName=k=>{ const h=M3D_HOW[k]; return L(...h.titre); };
 function m3dCards(){
-  return `<div class="card tcard" onclick="render3DModel()"><div class="cover c-presentation m3cover"><span class="catmono" style="color:#fff;font-weight:800;font-size:1.25rem">VIS · NIR · UV · IND</span><span class="m3badge">3D</span></div><h3>${L('Trieurs 3D : visite guidée, flux du verre et technologies','3D sorters: guided tour, glass flow and technologies')}</h3><div class="meta"><span>Redwave · Binder+Co · Mogensen</span><span>${L('Interactif','Interactive')}</span></div></div>`;
+  return `<div class="card tcard" onclick="render3DModel()"><div class="cover c-presentation m3cover fill"><img src="${illU('binder_tri')}" alt="" loading="lazy"><span class="m3badge">3D</span></div><h3>${L('Trieurs 3D : visite guidée, flux du verre et technologies','3D sorters: guided tour, glass flow and technologies')}</h3><div class="meta"><span>Redwave · Binder+Co · Mogensen</span><span>${L('Interactif','Interactive')}</span></div></div>`;
 }
 function render3DModel(id,tech){
   if(id&&M3D_LIST.some(x=>x.id===id)){ if(id!==M3DS.brand) M3DS.tour=-1; M3DS.brand=id; } if(tech) M3DS.tech=tech;
@@ -4532,9 +4544,10 @@ function render3DModel(id,tech){
   if(location.protocol==='file:'){ $('mvbox').innerHTML=`<div class="box danger">${L('La 3D s’affiche quand l’appli est ouverte en ligne (adresse GitHub), pas en double-cliquant sur index.html.','3D shows when the app is opened online (GitHub address), not by double-clicking index.html.')}</div>`; return; }
   loadModelViewer().then(()=>{
     const box=$('mvbox'); if(!box) return;
-    box.innerHTML=`<model-viewer id="mv" src="${esc(m.file)}?${APP_VER}" alt="${esc(m.name)}" camera-controls touch-action="pan-y" shadow-intensity="1" exposure="1.05" environment-image="neutral" camera-orbit="${m.orbit||'-35deg 62deg auto'}" interpolation-decay="120" ar ar-modes="webxr scene-viewer quick-look" interaction-prompt="none"></model-viewer>`;
+    box.innerHTML=`<model-viewer id="mv" src="${esc(m.file)}?${APP_VER}" alt="${esc(m.name)}" camera-controls touch-action="pan-y" shadow-intensity="0" exposure="1.05" environment-image="neutral" camera-orbit="${m.orbit||'-35deg 62deg auto'}" interpolation-decay="120" ar ar-modes="webxr scene-viewer quick-look" interaction-prompt="none"></model-viewer>`;
     const mv=$('mv');
-    mv.addEventListener('load',()=>{ if(mv.availableAnimations.length) mv.animationName=mv.availableAnimations[0]; mv.play();
+    mv.addEventListener('before-render',()=>{ m3dApply(); mv._warm=mvWarm(mv); },{once:true});
+    mv.addEventListener('load',async()=>{ await mv._warm; if(!mv.isConnected) return; if(mv.availableAnimations.length) mv.animationName=mv.availableAnimations[0]; mv.play();
       let n=0; const ready=()=>{ if(mv.duration>0||n++>60){ mv.pause(); mv.dataset.ready='1'; setTimeout(()=>{ m3dApply(); mvFlow(); if(M3DS.tour>=0) m3dTour(M3DS.tour); },80); } else setTimeout(ready,50); }; ready(); });
     mv.addEventListener('error',()=>{ box.innerHTML=`<div class="box danger">${L('Le fichier 3D n’a pas pu être chargé.','The 3D file could not be loaded.')}</div>`; });
   }).catch(()=>{ const b=$('mvbox'); if(b) b.innerHTML=`<div class="box danger">${L('Impossible de charger la visionneuse 3D (pas d’Internet et pas de copie dans lib/).','Could not load the 3D viewer (no Internet and no copy in lib/).')}</div>`; });
@@ -4623,7 +4636,7 @@ function m3dStepAt(f){
   if(f>=fd-14&&f<fd-2) return 0; if(f>=fd-2&&f<fd+2) return 1; if(f>=fd+2&&f<fe-1) return 2; if(f>=fe-1&&f<fe+6) return 3; if(f>=fe+6&&f<fe+22) return 4; return -1;
 }
 function m3dCaption(t){
-  const cap=$('m3dcap'); if(!cap) return; const f=1+t*30;
+  const cap=$('m3dcap'); if(!cap) return; const f=1+t*30, ck=M3DS.brand+M3DS.tech+lang+(M3DS.tech==='all'?'':m3dStepAt(f)); if(cap.dataset.k===ck&&cap.dataset.on) return; cap.dataset.k=ck; cap.dataset.on='1';   // on ne réécrit la légende que quand elle change
   if(M3DS.tech==='all'){ cap.innerHTML=''; return; }
   const i=m3dStepAt(f), h=M3D_HOW[M3DS.tech], col=M3D_TECH.find(x=>x[0]===M3DS.tech)[2];
   document.querySelectorAll('#m3dsteps li').forEach(li=>li.classList.toggle('on',+li.dataset.i===i));
@@ -4633,10 +4646,14 @@ function m3dCaption(t){
 function mvFlow(){
   const mv=$('mv'); if(!mv||!mv.dataset.ready) return; cancelAnimationFrame(mvLoop); cancelAnimationFrame(mvAnim); const sl=$('mvx'); if(sl) sl.value=50;
   let t=T_FLOW0, last=performance.now(); const b=$('mvFlowBtn'); if(b) b.classList.add('on');
-  const step=n=>{ if(!$('mv')) return; t+=(n-last)/1000; last=n; if(t>T_FLOW1) t=T_FLOW0+(t-T_FLOW1); mv.pause(); mv.currentTime=t; m3dCaption(t); mvLoop=requestAnimationFrame(step); };
+  const step=n=>{ if(!$('mv')) return; mvLoop=requestAnimationFrame(step);
+    if(n-last<30) return;   // 30 images par seconde suffisent (l'animation est faite à 30) : moitié moins de travail pour la carte graphique
+    const r=mv.getBoundingClientRect(); if(r.bottom<0||r.top>innerHeight){ last=n; return; }   // machine hors de l'écran : en pause
+    t+=Math.min(.1,(n-last)/1000); last=n; if(t>T_FLOW1) t=T_FLOW0+(t-T_FLOW1); mv.currentTime=t; m3dCaption(t); };
+  mv.pause();
   mvLoop=requestAnimationFrame(step);
 }
-function mvStop(){ cancelAnimationFrame(mvLoop); mvLoop=0; cancelAnimationFrame(mvAnim); const b=$('mvFlowBtn'); if(b) b.classList.remove('on'); const c=$('m3dcap'); if(c) c.innerHTML=''; document.querySelectorAll('#m3dsteps li').forEach(li=>li.classList.remove('on')); }
+function mvStop(){ cancelAnimationFrame(mvLoop); mvLoop=0; cancelAnimationFrame(mvAnim); const b=$('mvFlowBtn'); if(b) b.classList.remove('on'); const c=$('m3dcap'); if(c){ c.innerHTML=''; delete c.dataset.on; } document.querySelectorAll('#m3dsteps li').forEach(li=>li.classList.remove('on')); }
 // curseur : 0 = machine fermée, 0,5 = ouverte (capots enlevés), 1 = éclatée
 const mvTime=k=>k<=0.5?(k/0.5)*T_OPEN:T_EXP0+((k-0.5)/0.5)*(T_EXP1-T_EXP0);
 function mvSet(k){ const mv=$('mv'); if(!mv||!mv.dataset.ready) return; mv.pause(); mv.currentTime=mvTime(Math.max(0,Math.min(1,k))); }
@@ -5312,6 +5329,7 @@ function histRestore(s){
     else if(v==='profil') renderProfile();
     else if(v==='equipe') renderOrg();
     else if(v==='model3d'&&s.id) render3DModel(s.id);
+    else if(v==='techno') renderTechno(s.id);
     else if(v==='qr') renderQR();
     else if(v==='flow') renderFlow(s.fl||undefined);
     else if(v==='gloss'){ if(typeof GL!=='undefined') GL.q=s.gl||''; renderGloss(); }
@@ -5666,7 +5684,7 @@ function renderMachine(m){
   const tl=tutos.filter(t=>mine(t)&&tutoVisible(t)).map(view).sort((a,b)=>prio(b)-prio(a));
   const gen=tutos.filter(t=>['Tous trieurs','All sorters'].includes(machineL(view(t).machine))&&tutoVisible(t)).map(view).sort((a,b)=>prio(b)-prio(a));
   const fl=fiches.filter(f=>f.machine&&fold(machineL(f.machine))===fm);
-  const fcard=f=>`<div class="card tcard" onclick="openFiche('${f.id}')"><div class="cover c-${esc(f.type)}">${f.cover?`<img src="${imgUrl(f.cover)}" alt="" loading="lazy">`:icoSVG(f.type)}</div><h3>${esc(f.title)}</h3><div class="meta"><span>${esc(({constructeur:T('nav_cons'),consommables:T('nav_cons2'),presentation:T('nav_pres')})[f.type]||f.type)}</span></div></div>`;
+  const fcard=f=>`<div class="card tcard" onclick="openFiche('${f.id}')"><div class="cover c-${esc(f.type)}${f.cover?'':' fill'}">${f.cover||illFiche(f)?`<img src="${f.cover?imgUrl(f.cover):illFiche(f)}" alt="" loading="lazy">`:icoSVG(f.type)}</div><h3>${esc(f.title)}</h3><div class="meta"><span>${esc(({constructeur:T('nav_cons'),consommables:T('nav_cons2'),presentation:T('nav_pres')})[f.type]||f.type)}</span></div></div>`;
   $('app').innerHTML=`<div class="row noprint" style="margin:12px 0;justify-content:space-between"><button onclick="renderList()">${esc(T('back'))}</button>${canEditTutos()?`<button onclick="renderQR(${esc(JSON.stringify([m]))})">${L('QR code de cette machine','QR code for this machine')}</button>`:''}</div>
     <div class="panel"><span class="meta">${L('Machine','Machine')}</span><h2 style="margin:2px 0 0">${esc(m)}</h2>
       <p class="meta">${tl.length} ${L('tuto(s)','tutorial(s)')} · ${fl.length} ${L('fiche(s)','sheet(s)')}</p></div>

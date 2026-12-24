@@ -218,9 +218,9 @@ header.big .menu-btn{font-size:1rem;padding:5px 8px}
 #side .nbrow .nb:disabled{opacity:.3;cursor:var(--cur1,default)}
 #side .nbedit{position:relative;border-radius:7px}
 #side .nbedit>.nb{flex:1;min-width:0}
-#side .grip{flex:none;display:inline-flex;align-items:center;justify-content:center;width:34px;height:36px;cursor:grab;touch-action:none;color:rgba(255,255,255,.75);user-select:none;-webkit-user-select:none}
+#side .grip{flex:none;display:inline-flex;align-items:center;justify-content:center;width:34px;height:36px;cursor:var(--cur3,grab);touch-action:none;color:rgba(255,255,255,.75);user-select:none;-webkit-user-select:none}
 #side .nbedit.dragging{z-index:5;background:rgba(45,143,224,.5);box-shadow:0 6px 18px rgba(0,0,0,.35)}
-#side .nbedit.dragging .grip{cursor:grabbing}
+#side .nbedit.dragging .grip{cursor:var(--cur4,grabbing)}
 #side .nbedit.dropbefore{box-shadow:0 -2px 0 0 #fff}
 #side .nbedit.dropafter{box-shadow:0 2px 0 0 #fff}
 #side .nbhint{margin:0;padding:4px 10px 8px;font-size:.76rem;color:rgba(255,255,255,.75)}
@@ -233,7 +233,7 @@ header.big .menu-btn{font-size:1rem;padding:5px 8px}
 .tiles{grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
 .tiles .card h3{font-size:.95rem}
 /* Infobulle des classes : apparaît au survol (ou au toucher) d'une pastille de classe */
-.cls{cursor:help}
+.cls{cursor:var(--cur7,help)}
 #clstip{position:fixed;z-index:60;display:none;width:min(340px,calc(100vw - 16px));background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 28px rgba(0,0,0,.35);padding:8px;font-size:.82rem;line-height:1.35;pointer-events:none}
 #clstip .cttl{font-weight:700;padding:2px 6px 6px}
 #clstip .ctr{padding:6px;border-radius:7px}
@@ -319,8 +319,8 @@ header.big .menu-btn{font-size:1rem;padding:5px 8px}
 .m3grid{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:16px;align-items:start}
 @media(max-width:900px){.m3grid{grid-template-columns:1fr}}
 .m3cvbox{position:relative;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}
-.m3cvbox canvas{display:block;width:100%;touch-action:none;cursor:grab;outline-offset:-3px}
-.m3cvbox canvas:active{cursor:grabbing}
+.m3cvbox canvas{display:block;width:100%;touch-action:none;cursor:var(--cur3,grab);outline-offset:-3px}
+.m3cvbox canvas:active{cursor:var(--cur4,grabbing)}
 .m3hint{position:absolute;left:0;right:0;bottom:8px;text-align:center;font-size:.72rem;color:var(--muted);pointer-events:none;transition:opacity .5s}
 .m3hint.gone{opacity:0}
 .m3ctl{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
@@ -564,13 +564,13 @@ details.fdsec[open]>summary::after{transform:rotate(90deg)}
 svg.pen{vertical-align:-2px}
 /* ===== FLOWSHEET : modification des cases ===== */
 .flbox.zedit{cursor:crosshair}
-.flbox.zedit.zpan{cursor:grab}
+.flbox.zedit.zpan{cursor:var(--cur3,grab)}
 .flbox.zedit .fh{fill:rgba(26,138,74,.16);stroke:#1a8a4a;stroke-width:1;stroke-dasharray:4 3}
 .flbox.zedit .fh:hover{fill:rgba(220,38,38,.3);stroke:#dc2626}
 .fdraw{fill:rgba(224,138,0,.25);stroke:#e08a00;stroke-width:2;stroke-dasharray:6 4;vector-effect:non-scaling-stroke;pointer-events:none}
 .wrap.flowwide{max-width:none}
-.flbox{position:relative;height:calc(100vh - 215px);min-height:420px;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;cursor:grab}
-.flbox:active{cursor:grabbing}
+.flbox{position:relative;height:calc(100vh - 215px);min-height:420px;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none;cursor:var(--cur3,grab)}
+.flbox:active{cursor:var(--cur4,grabbing)}
 .flsvg{width:100%;height:100%;display:block}
 .fh{fill:transparent;stroke:none;cursor:var(--cur2,pointer);vector-effect:non-scaling-stroke}
 .fh:hover{fill:rgba(10,90,168,.22);stroke:#0a5aa8;stroke-width:2}
@@ -652,7 +652,7 @@ img{image-orientation:from-image}
  .gstep = l'étape affichée ; .gnext = aperçu de l'étape suivante ; .gfin = fin du tuto ; .zoomov = photo en grand. */
 .tuhd h2{margin:8px 0 4px;font-size:1.35rem;line-height:1.25}
 .tuhd .tver{margin:4px 0 8px;font-size:.78rem}
-.tuhd .tcover{cursor:zoom-in}
+.tuhd .tcover{cursor:var(--cur5,zoom-in)}
 .sfcs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
 .sfc{display:inline-block;font-size:.8rem;font-weight:600;padding:3px 10px;border-radius:6px;border:1px solid}
 .sfc.en{background:#fff;color:#b71c1c;border-color:#e57373}
@@ -669,7 +669,7 @@ img{image-orientation:from-image}
 #preGo{margin-top:14px;width:100%;padding:12px;font-size:1rem}
 .ghd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .gstep .gtxt{font-size:1.12rem;line-height:1.6;margin:12px 0}
-.gstep img.gmedia{cursor:zoom-in;max-height:60vh;object-fit:contain;background:var(--bg)}
+.gstep img.gmedia{cursor:var(--cur5,zoom-in);max-height:60vh;object-fit:contain;background:var(--bg)}
 .gbtns{display:flex;justify-content:space-between;gap:10px;margin-top:14px}
 .gbtns button{padding:10px 16px;font-size:.98rem}
 .gbtns button.primary{flex:1;max-width:340px;margin-left:auto}
@@ -680,7 +680,7 @@ img{image-orientation:from-image}
 .rmform summary{cursor:var(--cur2,pointer);font-weight:600;color:var(--accent)}
 .rmform textarea{margin:8px 0}
 .rmk{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:6px 0;border-top:1px solid rgba(0,0,0,.08)}
-.zoomov{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.88);display:grid;place-items:center;padding:12px;cursor:zoom-out}
+.zoomov{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.88);display:grid;place-items:center;padding:12px;cursor:var(--cur6,zoom-out)}
 .zoomov img{max-width:100%;max-height:100%;object-fit:contain}
 .zoomx{position:absolute;top:12px;right:12px;width:40px;height:40px;border-radius:50%;padding:0;font-size:1.4rem}
 @media (max-width:640px){.gbtns button{padding:12px 14px}.gstep .gtxt{font-size:1.08rem}}
@@ -803,8 +803,8 @@ body[data-ts="2"] .gstep .box,body[data-ts="3"] .gstep .box{font-size:1.15rem}
  .wordmark = le texte SIBELCO sous le globe (du vrai texte, pas une image : dégradé bleu, police Arial Black).
  touch-action:pan-y = sur téléphone, glisser le doigt vers le haut/bas fait défiler la page, vers la gauche/droite tourne le logo. */
 
-.logo3d{position:relative;width:min(240px,100%);aspect-ratio:1;margin:0 auto 20px;cursor:grab;user-select:none;-webkit-user-select:none;touch-action:pan-y;-webkit-tap-highlight-color:transparent;border-radius:50%}
-.logo3d:active{cursor:grabbing}
+.logo3d{position:relative;width:min(240px,100%);aspect-ratio:1;margin:0 auto 20px;cursor:var(--cur3,grab);user-select:none;-webkit-user-select:none;touch-action:pan-y;-webkit-tap-highlight-color:transparent;border-radius:50%}
+.logo3d:active{cursor:var(--cur4,grabbing)}
 .logo3d:focus-visible{outline-offset:-6px}
 .logo3d canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
 .logo3d .shadow{position:absolute;left:24%;right:24%;bottom:8%;height:6%;background:radial-gradient(closest-side,rgba(10,47,90,.38),transparent);pointer-events:none;animation:floaty 4.5s ease-in-out infinite}
@@ -947,8 +947,8 @@ a.btn.teams{background:#4b53bc;color:#fff;border-color:#4b53bc;padding:8px 14px;
 @media print{ .veille{display:none!important} }
 /* --- Cadrage des photos de profil (cropPhoto dans app.js) --- */
 .cropbox{max-width:360px;width:calc(100vw - 32px)}
-.cropview{position:relative;width:280px;height:280px;max-width:100%;margin:8px auto 10px;touch-action:none;cursor:grab;border-radius:14px;overflow:hidden;background:#1d2228}
-.cropview:active{cursor:grabbing}
+.cropview{position:relative;width:280px;height:280px;max-width:100%;margin:8px auto 10px;touch-action:none;cursor:var(--cur3,grab);border-radius:14px;overflow:hidden;background:#1d2228}
+.cropview:active{cursor:var(--cur4,grabbing)}
 .cropview canvas{width:100%;height:100%;display:block}
 .cropring{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 999px rgba(0,0,0,.5);border:2px solid rgba(255,255,255,.9);pointer-events:none}
 /* --- Capture des vues 3D pour PowerPoint --- */

@@ -10,10 +10,10 @@
 // Nom du cache. IMPORTANT : à chaque fois que vous modifiez index.html, app.js, style.css (ou un autre fichier de la liste),
 // changez ce numéro pour que les appareils affichent « Nouvelle version disponible ».
 // Le plus simple : lancez le script  maj-version.ps1  (clic droit > Exécuter avec PowerShell) qui augmente le numéro tout seul.
-const CACHE = 'tutos-maintenance-v132';
+const CACHE = 'tutos-maintenance-v134';
 
 // Fichiers de l'appli à mettre en cache dès l'installation (ils doivent tous exister dans le dossier).
-const FILES = ['./', './index.html', './style.css', './design.css', './app.js', './machines.js', './gestion.js', './depannage.js', './autopub.js', './confort.js', './anim.js', './manifest.webmanifest',
+const FILES = ['./', './index.html', './style.css', './design.css', './photos.js', './app.js', './machines.js', './techno.js', './gestion.js', './depannage.js', './autopub.js', './confort.js', './anim.js', './manifest.webmanifest',
   './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
 // Fichiers OPTIONNELS : mis en cache si présents. Si l'un d'eux manque (flowsheet retiré, pas de bibliothèque locale...),
@@ -27,6 +27,8 @@ const OPTIONAL = [
   './fond-verre.jpg',
   // Images 3D du process (rendus Blender)
   './img/process/process-01.jpg', './img/process/process-02.jpg', './img/process/process-03.jpg', './img/process/process-04.jpg', './img/process/process-05.jpg', './img/process/process-06.jpg', './img/process/process-07.jpg', './img/process/process-08.jpg', './img/process/process-09.jpg', './img/process/process-10.jpg',
+  // Images d'illustration par défaut (photos.js)
+  './img/illus/arret.jpg', './img/illus/tec_vis.jpg', './img/illus/tec_uv.jpg', './img/illus/tec_nir.jpg', './img/illus/tec_ind.jpg', './img/illus/tec_ej.jpg', './img/illus/morceaux.webp', './img/illus/aspirateur.jpg', './img/illus/binder.jpg', './img/illus/binder_tri.jpg', './img/illus/bouteilles.jpg', './img/illus/buse_neuve.jpg', './img/illus/buse_test.jpg', './img/illus/buses.jpg', './img/illus/cadenas.jpg', './img/illus/calcin.jpg', './img/illus/calibration.jpg', './img/illus/carnet.jpg', './img/illus/chaine.jpg', './img/illus/dangers.jpg', './img/illus/docs.jpg', './img/illus/ecran.jpg', './img/illus/epi.jpg', './img/illus/essuie.jpg', './img/illus/filtre.jpg', './img/illus/flowsheet.jpg', './img/illus/frl_air.jpg', './img/illus/fuite.jpg', './img/illus/goulotte.jpg', './img/illus/granulo.jpg', './img/illus/mano.jpg', './img/illus/mano5.jpg', './img/illus/mano7.jpg', './img/illus/mogensen.jpg', './img/illus/mogensen_tri.jpg', './img/illus/optique.jpg', './img/illus/ordre.jpg', './img/illus/outils.jpg', './img/illus/overband.jpg', './img/illus/pieces.jpg', './img/illus/quiz.jpg', './img/illus/redwave.jpg', './img/illus/redwave_tri.jpg', './img/illus/refus.jpg', './img/illus/tas.jpg', './img/illus/testverre.jpg', './img/illus/trio.jpg', './img/illus/vanne.jpg', './img/illus/vat.jpg', './img/illus/vitre.jpg', './img/illus/vraifaux.jpg',
   // Copies locales des bibliothèques (dossier lib/)
   './lib/pdf.min.js', './lib/pdf.worker.min.js', './lib/jszip.min.js', './lib/qrcode.min.js',
   // Visionneuse 3D et modèles Blender (.glb)
