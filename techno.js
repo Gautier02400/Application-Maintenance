@@ -341,9 +341,17 @@
   const spr = (k, i) => `background-image:url(img/illus/morceaux.webp);background-size:400% ${SPR.length * 100}%;background-position:${(i || 0) / 3 * 100}% ${SPR.indexOf(k) / (SPR.length - 1) * 100}%`;
   window.tkRun = b => { if (!SIM) return; SIM.run = !SIM.run; b.textContent = SIM.run ? L('Pause', 'Pause') : L('Lancer', 'Play'); };
   // vue affichée (machine, capteur, courbes, équations), panneau du téléphone, plein écran
-  window.tkVue = v => { VUE = v; const l = $id('tkLab'); if (!l) return; l.dataset.v = v; l.querySelectorAll('.tk-vw button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === v)); };
-  window.tkPan = v => { PAN = v; const l = $id('tkLab'); if (!l) return; l.dataset.p = v; l.querySelectorAll('.tk-pn button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === v)); };
-  window.tkFull = on => { const l = $id('tkLab'); if (!l) return; on = on === undefined ? !l.classList.contains('tk-full') : on; l.classList.toggle('tk-full', on); document.documentElement.classList.toggle('tk-lock', on); $id('tkFu').textContent = on ? innerWidth <= 760 ? L('Fermer', 'Close') : L('Quitter le plein écran', 'Exit full screen') : L('Plein écran', 'Full screen'); if (!on) goLab(); };
+  window.tkVue = v => { VUE = v; const l = $id('tkLab'); if (!l) return; l.dataset.v = v; l.querySelectorAll('.tk-vw button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === v)); fitLab(); };
+  window.tkPan = v => { PAN = v; const l = $id('tkLab'); if (!l) return; l.dataset.p = v; fitLab(); l.querySelectorAll('.tk-pn button').forEach(b => b.setAttribute('aria-selected', b.dataset.v === v)); };
+  // Le panneau de réglages se resserre tout seul (data-f = 1 à 3) pour tenir sans barre de défilement ; s'il manque encore de la place, le poste s'agrandit.
+  const fitLab = () => { const l = $id('tkLab'), p = l && l.querySelector('.tk-ls'); if (!p) return; delete p.dataset.f; l.style.minHeight = ''; if (!p.clientHeight) return;
+    const over = () => p.scrollHeight - p.clientHeight; for (let k = 1; k < 4 && over() > 0; k++) p.dataset.f = k;
+    // Courbes et équations : un peu réduites (80 % au minimum) si l'écran est bas, puis le poste s'agrandit.
+    l.querySelectorAll('.tk-pv').forEach(e => { e.style.zoom = ''; }); if (innerWidth <= 760) return;
+    const pv = VUE === 'g' ? l.querySelector('.tk-pg') : VUE === 'e' ? l.querySelector('.tk-pe') : null, ov = () => pv.scrollHeight - pv.clientHeight; let plus = Math.max(0, over());
+    if (pv) { for (let z = 96; z >= 80 && ov() > 1; z -= 4) pv.style.zoom = z / 100; if (ov() > 1) plus = Math.max(plus, ov()); }
+    if (plus && !l.classList.contains('tk-full')) l.style.minHeight = l.offsetHeight + plus + 'px'; };
+  window.tkFull = on => { const l = $id('tkLab'); if (!l) return; on = on === undefined ? !l.classList.contains('tk-full') : on; l.classList.toggle('tk-full', on); document.documentElement.classList.toggle('tk-lock', on); $id('tkFu').textContent = on ? innerWidth <= 760 ? L('Fermer', 'Close') : L('Quitter le plein écran', 'Exit full screen') : L('Plein écran', 'Full screen'); fitLab(); if (!on) goLab(); };
   const goLab = twice => { const l = $id('tkLab'); if (!l) return; const b = document.querySelector('.tk-tabs'), hd = document.querySelector('header').offsetHeight; window.scrollTo(0, Math.max(0, scrollY + l.getBoundingClientRect().top - hd - b.offsetHeight - 10)); const y = scrollY; if (twice !== 1) setTimeout(() => { if (Math.abs(scrollY - y) < 60 && $id('tkLab') === l && !l.classList.contains('tk-full')) goLab(1); }, 260); };
   window.tkGo = () => innerWidth <= 760 ? tkFull(true) : goLab();   // téléphone : directement en plein écran
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.documentElement.classList.contains('tk-lock') && !document.getElementById('mxForm')) tkFull(false); });
@@ -421,7 +429,7 @@
       <section><h3>${H(g.key)}</h3><ul>${t.m.map(m => `<li>${H(m)}</li>`).join('')}</ul></section>
       ${t.plus.length || t.pt ? `<section>${t.pt ? `<h3>${H(t.pt)}</h3>` : ''}${t.plus.map(p => `<p>${H(p)}</p>`).join('')}</section>` : ''}
       <p class="box">${H(g.box)}</p></div>`;
-    draw(); simStart(); RO.disconnect(); RO.observe($id('tkA')); RO.observe($id('tkLab')); if (full) tkFull(true); else document.documentElement.classList.remove('tk-lock');
+    fitLab(); draw(); simStart(); RO.disconnect(); RO.observe($id('tkA')); RO.observe($id('tkLab')); RO.observe($id('tkE')); if (full) tkFull(true); else document.documentElement.classList.remove('tk-lock');
     if (keep) window.scrollTo(0, y); else if (was) goLab(); else window.scrollTo(0, 0); if (typeof histPush === 'function') histPush();
   }
 
@@ -465,5 +473,5 @@
   window.renderTechno = renderTechno;
   window.technoCard = () => `<div class="card tcard" onclick="renderTechno('vis')"><div class="cover c-presentation fill"><img src="${H(tkX('_g').img || illU('tec_ej'))}" alt="" loading="lazy"></div><h3>${H(GT().ct)}</h3><div class="meta"><span>${H(GT().cs)}</span><span>${L('Interactif', 'Interactive')}</span></div></div>`;
   // redessine quand la largeur disponible change (rotation du téléphone, menu ouvert, polices chargées)
-  let rz; let lh = 0; const RO = new ResizeObserver(() => { clearTimeout(rz); rz = setTimeout(() => { const b = $id('tkA'), l = $id('tkLab'); if (state.view === 'techno' && b && CH.tkA && (Math.abs(Math.max(280, b.clientWidth) - CH.tkA.g.W) > 2 || Math.abs(l.clientHeight - lh) > 4)) { lh = l.clientHeight; draw(); } }, 120); });
+  let rz; let lh = 0; const RO = new ResizeObserver(() => { clearTimeout(rz); rz = setTimeout(() => { const b = $id('tkA'), l = $id('tkLab'); if (state.view === 'techno') fitLab(); if (state.view === 'techno' && b && CH.tkA && (Math.abs(Math.max(280, b.clientWidth) - CH.tkA.g.W) > 2 || Math.abs(l.clientHeight - lh) > 4)) { lh = l.clientHeight; draw(); } }, 120); });
 })();
